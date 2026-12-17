@@ -47,7 +47,8 @@ jobs:
         run: |
           set -euo pipefail
           cd build/darwin-arm64
-          ditto -c -k --sequesterRsrc --keepParent "雅记.app" "雅记-arm64.zip"
+          version="${GITHUB_REF_NAME#v}"
+          ditto -c -k --sequesterRsrc --keepParent "雅记.app" "yaji-${version}-arm64.zip"
           ls -lh
 
       - name: Upload build artifacts
@@ -63,6 +64,7 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
+          name: 雅记 ${{ github.ref_name }}
           generate_release_notes: true
           files: |
             build/darwin-arm64/*.dmg
