@@ -233,6 +233,25 @@ func settingsFontAndSize(font *ui.Signal[string], size *ui.Signal[float64], note
 
 func (a *notebookApp) settingsGeneralPage() {
 	w := a.workspace
+	// The switch and the stored 始终/悬停时 word move together, so existing
+	// preferences and the header buttons stay in step.
+	ui.Effect(func() {
+		want := w.autoHideButtons.Get()
+		have := w.buttonDisplay.Peek() == "悬停时"
+		if want != have {
+			if want {
+				w.buttonDisplay.Set("悬停时")
+			} else {
+				w.buttonDisplay.Set("始终")
+			}
+		}
+	})
+	ui.Effect(func() {
+		have := w.buttonDisplay.Get() == "悬停时"
+		if w.autoHideButtons.Peek() != have {
+			w.autoHideButtons.Set(have)
+		}
+	})
 	settingsRow(tr("笔记位置"), a.lib.root, func() {
 		settingsPill(tr("更改"), a.chooseLibrary)
 	})
@@ -250,8 +269,8 @@ func (a *notebookApp) settingsGeneralPage() {
 		settingsSelect(tr("语言"), w.language, languages...)
 	})
 	settingsDivider()
-	settingsRow(tr("按钮显示"), tr("标题栏按钮何时显示"), func() {
-		settingsSelectWords(tr("按钮显示"), w.buttonDisplay, "始终", "悬停时")
+	settingsRow(tr("自动隐藏顶部按钮"), tr("鼠标移到标题栏右侧按钮区域时才显示"), func() {
+		settingsSwitch(tr("自动隐藏顶部按钮"), w.autoHideButtons)
 	})
 	settingsDivider()
 	settingsRow(tr("窗口置顶"), tr("窗口始终显示在其他应用上方"), func() {
@@ -408,6 +427,7 @@ func (a *notebookApp) settingsDraftVersion() {
 	w.defaultMode.Get()
 	w.alwaysOnTop.Get()
 	w.buttonDisplay.Get()
+	w.autoHideButtons.Get()
 	w.skin.Get()
 	w.activateShortcut.Get()
 	w.language.Get()

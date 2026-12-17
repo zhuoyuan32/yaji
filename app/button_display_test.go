@@ -94,3 +94,24 @@ func TestButtonDisplayDefaultsToAlways(t *testing.T) {
 		t.Fatalf("unknown 按钮显示 came back as %q, want 始终", got.ButtonDisplay)
 	}
 }
+
+// The General page's 自动隐藏顶部按钮 switch drives the stored buttonShow word,
+// so existing preferences and the header buttons stay in step.
+func TestAutoHideTopButtonsSwitchDrivesButtonDisplay(t *testing.T) {
+	a, _ := newUITest(t)
+	tt := ui.NewTester(a.settingsWindowView, 568, 520)
+	tt.Frame()
+	if _, ok := tt.Find("自动隐藏顶部按钮"); !ok {
+		t.Fatal("settings has no 自动隐藏顶部按钮 row")
+	}
+	a.workspace.autoHideButtons.Set(true)
+	tt.Frame()
+	if got := a.workspace.buttonDisplay.Peek(); got != "悬停时" {
+		t.Fatalf("自动隐藏 on left buttonDisplay = %q, want 悬停时", got)
+	}
+	a.workspace.autoHideButtons.Set(false)
+	tt.Frame()
+	if got := a.workspace.buttonDisplay.Peek(); got != "始终" {
+		t.Fatalf("自动隐藏 off left buttonDisplay = %q, want 始终", got)
+	}
+}

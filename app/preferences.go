@@ -201,6 +201,7 @@ type workspaceState struct {
 	noteList                   *ui.Signal[bool]
 	appearance, defaultMode    *ui.Signal[string]
 	buttonDisplay              *ui.Signal[string]
+	autoHideButtons            *ui.Signal[bool]
 	skin                       *ui.Signal[string]
 	activateShortcut           *ui.Signal[ui.KeyShortcut]
 	language                   *ui.Signal[string]
@@ -244,7 +245,7 @@ func newWorkspaceState() *workspaceState {
 		settings: ui.NewSignal(false), settingsTab: ui.NewSignal(0),
 		folderOpen: ui.NewSignal(false), font: ui.NewSignal(p.Font), fontSize: ui.NewSignal(p.FontSize),
 		lineHeight: ui.NewSignal(p.LineHeight), noteList: ui.NewSignal(p.NoteList),
-		appearance: ui.NewSignal(p.Appearance), buttonDisplay: ui.NewSignal(p.ButtonDisplay),
+		appearance: ui.NewSignal(p.Appearance), buttonDisplay: ui.NewSignal(p.ButtonDisplay), autoHideButtons: ui.NewSignal(p.ButtonDisplay == "悬停时"),
 		skin:             ui.NewSignal(p.Skin),
 		activateShortcut: ui.NewSignal(keyShortcutOf(p.ActivateShortcut)), language: ui.NewSignal(p.Language),
 		defaultMode: ui.NewSignal(p.DefaultMode),
@@ -278,6 +279,7 @@ func (a *notebookApp) syncSettingsDrafts(p preferences) {
 	w.noteList.Set(p.NoteList)
 	w.appearance.Set(p.Appearance)
 	w.buttonDisplay.Set(p.ButtonDisplay)
+	w.autoHideButtons.Set(p.ButtonDisplay == "悬停时")
 	w.skin.Set(p.Skin)
 	w.activateShortcut.Set(keyShortcutOf(p.ActivateShortcut))
 	w.language.Set(p.Language)

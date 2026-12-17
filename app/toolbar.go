@@ -199,7 +199,7 @@ func (a *notebookApp) leadingOf(normal float32) float32 {
 // the right.
 func (a *notebookApp) editorHeader(n *editorSession) {
 	left := a.leadingOf(25)
-	ui.Row().Label(tr("编辑区头部")).DragWindow().Style(s.Height(chromeHeight), s.NoShrink(true), s.Gap(6), s.Background(func() s.Color { return a.pageFill() }), s.Padding(12, 18, 8, left)).Children(func() {
+	ui.Row().Label(tr("编辑区头部")).DragWindow().OnHover(func(in bool) { a.headerHover.Set(in) }).Style(s.Height(chromeHeight), s.NoShrink(true), s.Gap(6), s.Background(func() s.Color { return a.pageFill() }), s.Padding(12, 18, 8, left)).Children(func() {
 		ui.TextInput(a.title).OnSubmit(a.rename).Label(tr("笔记名称")).Tooltip(tr("编辑标题后按回车重命名")).Ref(&a.titleInput).Style(
 			s.Grow(1), s.MinWidth(0), s.FontSize(20), s.FontWeight(s.Bold),
 			s.Background(s.Transparent), s.BorderWidth(0), s.Radius(0), s.Padding(0),
@@ -211,8 +211,8 @@ func (a *notebookApp) editorHeader(n *editorSession) {
 		// buttonShow "Hover": the row is hidden until the pointer is on it, and
 		// fades in over Theme.Motion.feedback (0.12s, ease out) as the original's
 		// HoverToolbarView does.
-		ui.Row().Label(tr("标题栏按钮")).OnHover(func(in bool) { a.headerHover.Set(in) }).Style(
-			s.Gap(2), s.NoShrink(true), s.Align(s.Center),
+		ui.Row().Label(tr("标题栏按钮")).Style(
+			s.Gap(2), s.NoShrink(true), s.Align(s.Center), s.Translate(0, -4),
 			ui.Animate(&ui.Transition{Opacity: true, Animation: ui.Animation{Duration: 120 * time.Millisecond, Ease: ui.EaseOut}}),
 			s.Opacity(func() float32 { return a.headerButtonOpacity() }),
 		).Children(func() {
@@ -280,15 +280,15 @@ func iconButtonActive(icon, label string, active bool, fn func()) ui.Element {
 // field empty, the three text commands grayed out.
 func (a *notebookApp) editorHeaderEmpty() {
 	left := a.leadingOf(25)
-	ui.Row().Label(tr("编辑区头部")).DragWindow().Style(s.Height(chromeHeight), s.NoShrink(true), s.Gap(8), s.Background(func() s.Color { return a.pageFill() }), s.Padding(12, 18, 8, left)).Children(func() {
+	ui.Row().Label(tr("编辑区头部")).DragWindow().OnHover(func(in bool) { a.headerHover.Set(in) }).Style(s.Height(chromeHeight), s.NoShrink(true), s.Gap(8), s.Background(func() s.Color { return a.pageFill() }), s.Padding(12, 18, 8, left)).Children(func() {
 		ui.TextInput(a.title).Label(tr("笔记名称")).Ref(&a.titleInput).Style(
 			s.Grow(1), s.MinWidth(0), s.FontSize(20), s.FontWeight(s.Bold),
 			s.Background(s.Transparent), s.BorderWidth(0), s.Radius(0), s.Padding(0),
 		)
 		// Same row as with a note open: 悬停时 hides these until the pointer
 		// reaches them (the original's titleBarAdditionalView follows buttonShow).
-		ui.Row().Label(tr("标题栏按钮")).OnHover(func(in bool) { a.headerHover.Set(in) }).Style(
-			s.Gap(2), s.NoShrink(true), s.Align(s.Center),
+		ui.Row().Label(tr("标题栏按钮")).Style(
+			s.Gap(2), s.NoShrink(true), s.Align(s.Center), s.Translate(0, -4),
 			ui.Animate(&ui.Transition{Opacity: true, Animation: ui.Animation{Duration: 120 * time.Millisecond, Ease: ui.EaseOut}}),
 			s.Opacity(func() float32 { return a.headerButtonOpacity() }),
 		).Children(func() {
