@@ -78,8 +78,8 @@ func TestFrostedSkinLeavesTheSidebarToTheMaterial(t *testing.T) {
 	if got := hexOf(ui.LightTheme().Resolve(a.pageFill())); got != "FAFBFD" {
 		t.Fatalf("light frosted page = %s, want Theme's #FAFBFD", got)
 	}
-	if got := hexOf(ui.DarkTheme().Resolve(a.pageFill())); got != "141416" {
-		t.Fatalf("dark frosted page = %s, want #141416", got)
+	if got := hexOf(ui.DarkTheme().Resolve(a.pageFill())); got != "111113" {
+		t.Fatalf("dark frosted page = %s, want #111113", got)
 	}
 	// The frosted selection plate is the original's translucent grey-blue, not
 	// the paper skin's sand.

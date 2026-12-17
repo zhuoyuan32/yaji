@@ -878,7 +878,7 @@ func (a *notebookApp) view() {
 	// The original has no toolbar of buttons: an empty 52pt title band, the
 	// search in the note list's own header, and the title in a header inside
 	// the editor column. Each column carries its own top row.
-	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(func() s.Color { return a.shellFill() }), s.TextColor(ink), s.Font(windowFontOf(a.workspace.prefs.Peek()))).Children(func() {
+	ui.Column().Draw(a.drawShellBackdrop).Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(func() s.Color { return a.shellFill() }), s.TextColor(ink), s.Font(windowFontOf(a.workspace.prefs.Peek()))).Children(func() {
 		// The original's three columns are separated by dividers you can drag to
 		// resize them: the sidebar's width, then the note list's.
 		ui.Row().Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0)).Children(func() {
@@ -888,11 +888,6 @@ func (a *notebookApp) view() {
 				a.columns()
 			})
 		})
-		// A hairline just inside the window's rounded edge, over the columns
-		// but out of the pointer's way.
-		ui.Box().Label("窗口边框").PassThrough(true).Style(
-			s.Position(s.Absolute), s.Left(0), s.Top(0), s.Right(0), s.Bottom(0),
-		).Draw(a.windowBorder)
 	})
 	// The original has no status bar; what the app has to say appears for a
 	// moment at the bottom of the window and goes.
@@ -1152,12 +1147,36 @@ func (a *notebookApp) columns() {
 		}
 		editor()
 	}
+	content := list
+	if a.frostedDark() && !a.presenting.Get() {
+		inner := list
+		left := float32(0)
+		if !a.sidebarVisible.Get() {
+			left = frostedCardInset
+		}
+		// The content pane is a rounded panel inset from the window's top,
+		// right and bottom edges; the sidebar gradient shows through the gap.
+		// Its left edge sits against the sidebar, as in the reference window.
+		content = func() {
+			ui.Column().Style(
+				s.Grow(1), s.Height(s.Fill), s.MinWidth(0), s.MinHeight(0), s.Gap(0),
+				s.Padding(frostedCardInset, frostedCardInset, frostedCardInset, left),
+			).Children(func() {
+				ui.Column().Style(
+					s.Grow(1), s.Height(s.Fill), s.MinWidth(0), s.MinHeight(0),
+					s.Background(func() s.Color { return a.pageFill() }),
+					s.Radius(frostedCardRadius), s.Overflow(s.Clip),
+					s.BorderWidth(.5), s.BorderColor(frostedCardEdge),
+				).Children(func() { inner() })
+			})
+		}
+	}
 	if a.sidebarVisible.Get() && !a.presenting.Get() {
-		ui.Split(a.sidebarW, a.sidebar, list).
+		ui.Split(a.sidebarW, a.sidebar, content).
 			Limits(ui.SplitLimits{FirstMin: 100, FirstMax: 400}).
 			Reset(sidebarWidth).
 			Style(s.Height(s.Fill), s.Grow(1), s.MinWidth(0))
 		return
 	}
-	list()
+	content()
 }

@@ -69,7 +69,7 @@ func TestPaperCSSFollowsTheWindow(t *testing.T) {
 	if got := paperCSS(a.pageFill(), false); got != "#FAFBFD" {
 		t.Fatalf("frosted paper = %s, want the skin's page", got)
 	}
-	if got := paperCSS(a.pageFill(), true); got != "#141416" {
+	if got := paperCSS(a.pageFill(), true); got != "#111113" {
 		t.Fatalf("frosted dark paper = %s, want the skin's page", got)
 	}
 }
