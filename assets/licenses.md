@@ -1,6 +1,6 @@
 # 开源许可
 
-雅记 Native 的预览页与演示页沿用妙言（MiaoYan）的页面资源（`web/miaoyan`），
+雅记 的预览页与演示页沿用妙言（MiaoYan）的页面资源（`web/miaoyan`），
 下面列出的开源软件与字体随它们一起分发。谢谢每一位把这些工作公开出来的人：
 每条给出出处、版权与许可，完整的许可原文在后面。
 
@@ -9,7 +9,7 @@ www.plantuml.com 载入图片。其余图表、公式与幻灯片都在本机渲
 
 ## Go 模块
 
-雅记 Native 用 Go 写成，下列模块静态链接进程序（见 `go.mod` 与 `vendor/`）。
+雅记 用 Go 写成，下列模块静态链接进程序（见 `go.mod` 与 `vendor/`）。
 
 - **MyGo**（github.com/egoist/mygo，窗口、界面与原生控件）— MIT License，
   Copyright (c) 2026 MyGo contributors
@@ -28,7 +28,7 @@ www.plantuml.com 载入图片。其余图表、公式与幻灯片都在本机渲
 
 ## 预览与演示页
 
-These files ship in `web/miaoyan`, the page 雅记 Native uses for the preview, the
+These files ship in `web/miaoyan`, the page 雅记 uses for the preview, the
 presentation mode and the slides and HTML, PDF and image export.
 
 ### KaTeX 0.16.47
@@ -66,7 +66,7 @@ kept:
 
 - **DOMPurify 3.3.1:** (c) Cure53 and other contributors,
   <https://github.com/cure53/DOMPurify>. Dual licensed under the Apache License
-  2.0 and the Mozilla Public License 2.0; 雅记 Native uses it under the Apache
+  2.0 and the Mozilla Public License 2.0; 雅记 uses it under the Apache
   License 2.0.
 - **js-yaml 4.1.1:** Copyright (C) 2011-2015 by Vitaly Puzrin,
   <https://github.com/nodeca/js-yaml>, MIT License.

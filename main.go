@@ -17,7 +17,7 @@ func defaultLibrary() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	root := filepath.Join(base, "雅记 Native", "示例笔记库")
+	root := filepath.Join(base, "雅记", "示例笔记库")
 	if err = os.MkdirAll(root, 0700); err != nil {
 		return "", err
 	}
@@ -43,7 +43,7 @@ func main() {
 	registerMathFonts()
 	if *settings == "" {
 		if base, e := os.UserConfigDir(); e == nil {
-			*settings = filepath.Join(base, "雅记 Native", "preferences.json")
+			*settings = filepath.Join(base, "雅记", "preferences.json")
 		}
 	}
 	p, prefsErr := loadPreferences(*settings)
@@ -116,7 +116,7 @@ func main() {
 		// toolbar comes back as a 52pt band over the window after the deck
 		// leaves full screen. The lights are placed by TrafficLightPosition
 		// either way, and the app draws its own top row.
-		a.win = mygo.NewWindow(mygo.WindowOptions{Title: "雅记 Native", Width: 1200, Height: 800, MinWidth: 960, MinHeight: 640, StateKey: "yaji-native-main", TitleBarStyle: mygo.TitleBarHidden, TrafficLightPosition: &mygo.Point{X: 14, Y: 14}, BackgroundColor: "light-dark(#FFFFFF, #1E1D1B)", Content: ui.View(a.view)})
+		a.win = mygo.NewWindow(mygo.WindowOptions{Title: "雅记", Width: 1200, Height: 800, MinWidth: 960, MinHeight: 640, StateKey: "yaji-native-main", TitleBarStyle: mygo.TitleBarHidden, TrafficLightPosition: &mygo.Point{X: 14, Y: 14}, BackgroundColor: "light-dark(#FFFFFF, #1E1D1B)", Content: ui.View(a.view)})
 		a.win.SetAlwaysOnTop(p.AlwaysOnTop)
 		// A resize lays the editor out again: where the blocks stand is only read
 		// when a frame runs, so the overlays have to be told (editor_overlay.go).

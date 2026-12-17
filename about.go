@@ -57,7 +57,7 @@ func (a *notebookApp) aboutDialog() {
 			s.Background(white), s.TextColor(ink), s.Font(windowFontOf(a.workspace.prefs.Get())),
 		)
 		ui.Image(appIcon).Style(s.Width(96), s.Height(96))
-		ui.Text("雅记 Native").Style(s.FontSize(20), s.FontWeight(s.Bold))
+		ui.Text("雅记").Style(s.FontSize(20), s.FontWeight(s.Bold))
 		ui.Text(tr("版本") + " " + appVersion()).Style(muted)
 		ui.Text(tr("本地优先的 Markdown 笔记")).Style(muted)
 		ui.Button(tr("关闭")).OnClick(func() { a.aboutOpen.Set(false) }).Style(
@@ -101,11 +101,11 @@ func (a *notebookApp) updatesDialog() {
 		ui.Row().Style(s.Gap(12), s.Align(s.Center)).Children(func() {
 			ui.Image(appIcon).Style(s.Width(48), s.Height(48))
 			ui.Column().Style(s.Gap(4)).Children(func() {
-				ui.Text("雅记 Native").Style(s.FontSize(17), s.FontWeight(s.Bold))
+				ui.Text("雅记").Style(s.FontSize(17), s.FontWeight(s.Bold))
 				ui.Text(tr("版本") + " " + appVersion()).Style(muted)
 			})
 		})
-		ui.Text(tr("此构建不连接更新服务器；要更新，请用新构建替换「应用程序」里的雅记 Native。")).
+		ui.Text(tr("此构建不连接更新服务器；要更新，请用新构建替换「应用程序」里的雅记。")).
 			Style(s.Width(s.Fill), s.FontSize(13), s.TextColor(bodyInk))
 		ui.Row().Style(s.Width(s.Fill), s.Justify(s.End)).Children(func() {
 			ui.Button(tr("关闭")).OnClick(func() { a.updatesOpen.Set(false) }).Style(

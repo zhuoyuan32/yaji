@@ -165,7 +165,7 @@ func TestAppMenuPanelsOpen(t *testing.T) {
 	tt.Frame()
 	a.showAbout()
 	tt.Frame()
-	if _, ok := tt.Find("雅记 Native"); !ok {
+	if _, ok := tt.Find("雅记"); !ok {
 		t.Fatal("关于雅记 shows no name")
 	}
 	if _, ok := tt.Find("本地优先的 Markdown 笔记"); !ok {

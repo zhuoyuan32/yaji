@@ -1,4 +1,4 @@
-# 雅记 Native
+# 雅记
 
 ## 方向
 纯 Go + MyGo 原生 GPU 界面与 richtext 编辑器，无 WebView、HTML、JavaScript 或 npm 运行时。独立于 Swift 雅记、Android 雅记和待办贴。视觉以原雅记为准。

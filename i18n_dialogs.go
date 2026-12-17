@@ -70,10 +70,10 @@ var dialogWords = map[string][3]string{
 	"版本":                {"Version", "バージョン", "版本"},
 	"开发构建":              {"Development Build", "開発ビルド", "開發版本"},
 	"本地优先的 Markdown 笔记": {"A local-first Markdown notebook", "ローカル優先の Markdown ノート", "本機優先的 Markdown 筆記"},
-	"此构建不连接更新服务器；要更新，请用新构建替换「应用程序」里的雅记 Native。": {
-		"This build does not contact an update server; to update, replace Yaji Native in Applications with a newer build.",
-		"このビルドは更新サーバーに接続しません。更新するには、新しいビルドで「アプリケーション」の雅记 Native を置き換えてください。",
-		"此建置不連線更新伺服器；要更新，請用新版本替換「應用程式」裡的雅記 Native。",
+	"此构建不连接更新服务器；要更新，请用新构建替换「应用程序」里的雅记。": {
+		"This build does not contact an update server; to update, replace Yaji in Applications with a newer build.",
+		"このビルドは更新サーバーに接続しません。更新するには、新しいビルドで「アプリケーション」の雅记 を置き換えてください。",
+		"此建置不連線更新伺服器；要更新，請用新版本替換「應用程式」裡的雅記。",
 	},
 }
 

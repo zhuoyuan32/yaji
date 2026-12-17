@@ -1,6 +1,6 @@
 # macOS 应用图标
 
-Native 使用原 Swift 雅记已经安装的同一份应用图标，不重新绘制或从侧栏品牌图片生成。
+本应用使用原 Swift 雅记已经安装的同一份应用图标，不重新绘制或从侧栏品牌图片生成。
 
 - 源文件：`/Applications/雅记.app/Contents/Resources/app.icns`
 - 项目资源：`resources/app.icns`
