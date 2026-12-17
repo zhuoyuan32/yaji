@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="initial-scale=1.0" />
+  <link rel="stylesheet" href="ppt/dist/reveal.css" />
+  DOWN_THEME
+  <script src="js/theme-config.js"></script>
+  <script src="js/theme-manager.js"></script>
+  <script>
+    // The app writes darkmode or lightmode here, as in index.html; the
+    // diagram palette (ThemeConfig.isDarkMode) reads it from <html>.
+    if ('CUSTOM_CSS' === 'darkmode') document.documentElement.classList.add('darkmode');
+  </script>
+  <script src="js/youtube-relay.js"></script>
+  <script>
+    // Reveal renders the markdown here, after the app's relay pass would
+    // have run, so YouTube frames are sent through the relay in the page.
+    MiaoYanYouTubeRelay.observe(document.documentElement);
+  </script>
+  <script src="js/markmap.min.js"></script>
+  <script src="js/common.js"></script>
+
+  <!-- Added for diagram support in PPT -->
+  <script src="js/mermaid.min.js"></script>
+  <script>
+    // Reveal writes a ```mermaid block as code.mermaid, the class Mermaid
+    // draws by itself at load, from markup highlight.js had already split
+    // into spans ("Syntax error in text"). DiagramHandler draws it instead.
+    mermaid.startOnLoad = false;
+  </script>
+  <script src="js/plantuml-encoder.min.js"></script>
+  <script src="js/d3.min.js"></script>
+  <script src="js/markmap-view.min.js"></script>
+  <script src="js/diagram-handler.js"></script>
+  <title></title>
+  <style>
+    DOWN_CSS .reveal .slide-number {
+      left: 24px;
+      right: auto;
+      bottom: 24px;
+      font-size: 1.3rem;
+      background: rgba(0, 0, 0, 0.08);
+      color: #000;
+      padding: 4px 12px;
+      border-radius: 999px;
+      backdrop-filter: blur(12px);
+    }
+
+    .reveal .slide-number span {
+      font-size: inherit;
+    }
+
+    .reveal .slides section > section.present.section-option {
+      height: 100%;
+      overflow-y: auto;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="reveal" id="write">
+    <div class="slides">
+      <section data-markdown>
+        <script type="text/template">
+            DOWN_RAW
+          </script>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    // Setup text selection using common module
+    MiaoYanCommon.setupTextSelection();
+  </script>
+
+  <script>
+    // Setup checkboxes using common module
+    MiaoYanCommon.setupCheckboxes();
+  </script>
+  <script src="ppt/dist/reveal.js"></script>
+  <script src="ppt/plugin/markdown/markdown.js"></script>
+  <script src="ppt/plugin/highlight/highlight.js"></script>
+  <script src="ppt/plugin/notes/notes.js"></script>
+  <script src="ppt/plugin/zoom/zoom.js"></script>
+  <script src="ppt/plugin/math/math.js"></script>
+
+  <script>
+    var exportType = 'DOWN_EXPORT_TYPE';
+    var isPPTExport = (exportType === 'ppt') || (window.location.search.indexOf('export-ppt') !== -1);
+
+    if (isPPTExport) {
+      if (window.location.search.indexOf('print-pdf') === -1) {
+        var separator = window.location.search ? '&' : '?';
+        window.location.search += separator + 'print-pdf';
+      }
+
+      document.getElementById('write').style.visibility = 'hidden';
+
+      window.addEventListener('load', function () {
+        const iframeEle = document.querySelector(
+          '.pdf-page .slide-background-content iframe',
+        );
+        const iframeBg = document.querySelector(
+          '.pdf-page section[data-background-iframe]',
+        );
+        const pdfSections = document.querySelectorAll('.pdf-page');
+        pdfSections.forEach((item) => {
+          if (iframeEle && item.contains(iframeEle)) {
+            item.hidden = true;
+          }
+          if (iframeBg && item.contains(iframeBg)) {
+            item.hidden = true;
+          }
+        });
+        document.getElementById('write').style.visibility = 'visible';
+      });
+    }
+
+    function loadInlineRevealOptions () {
+      const templateNode = document.querySelector(
+        'section[data-markdown] script[type="text/template"]',
+      );
+
+      if (!templateNode) {
+        return {};
+      }
+
+      const rawMarkdown = templateNode.textContent;
+      const leadingWhitespaceMatch = rawMarkdown.match(/^\s*/);
+      const leadingWhitespace = leadingWhitespaceMatch ? leadingWhitespaceMatch[0] : '';
+      const firstNonWhitespaceIndex = leadingWhitespace.length;
+
+      if (!rawMarkdown.startsWith('<!--', firstNonWhitespaceIndex)) {
+        return {};
+      }
+
+      const commentStart = rawMarkdown.indexOf('<!--', firstNonWhitespaceIndex);
+      const commentEnd = rawMarkdown.indexOf('-->', commentStart + 4);
+
+      if (commentEnd === -1) {
+        return {};
+      }
+
+      const headComment = rawMarkdown.slice(commentStart + 4, commentEnd);
+      const inlineConfig = {};
+      const lines = headComment
+        .split('\n')
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .filter((line) => line.includes(':'));
+
+      function assignNestedOption (path, value) {
+        const segments = path.split('.');
+        let current = inlineConfig;
+
+        segments.forEach((segment, index) => {
+          if (index === segments.length - 1) {
+            current[segment] = value;
+            return;
+          }
+
+          if (!current[segment] || typeof current[segment] !== 'object') {
+            current[segment] = {};
+          }
+
+          current = current[segment];
+        });
+      }
+
+      lines.forEach((line) => {
+        const colonIndex = line.indexOf(':');
+        const key = line.slice(0, colonIndex).trim();
+        let value = line.slice(colonIndex + 1).trim();
+
+        if (!key) {
+          return;
+        }
+
+        if (value.startsWith('[') && value.endsWith(']')) {
+          const listBody = value.slice(1, -1);
+          assignNestedOption(
+            key,
+            listBody
+              .split(',')
+              .map((item) => item.trim())
+              .filter((item) => item.length > 0),
+          );
+          return;
+        }
+
+        if (
+          (value.startsWith('"') && value.endsWith('"')) ||
+          (value.startsWith("'") && value.endsWith("'"))
+        ) {
+          value = value.slice(1, -1);
+        }
+
+        if (/^null$/i.test(value)) {
+          assignNestedOption(key, null);
+          return;
+        }
+
+        if (/^undefined$/i.test(value)) {
+          assignNestedOption(key, undefined);
+          return;
+        }
+
+        if (/^(true|false)$/i.test(value)) {
+          assignNestedOption(key, /^true$/i.test(value));
+          return;
+        }
+
+        const numericValue = Number(value);
+
+        if (!Number.isNaN(numericValue)) {
+          assignNestedOption(key, numericValue);
+          return;
+        }
+
+        assignNestedOption(key, value);
+      });
+
+      const withoutComment =
+        rawMarkdown.slice(0, commentStart) + rawMarkdown.slice(commentEnd + 3);
+      templateNode.textContent = withoutComment.trimStart();
+
+      return inlineConfig;
+    }
+
+    function deepMerge (target, source) {
+      Object.keys(source).forEach((key) => {
+        const srcValue = source[key];
+
+        if (Array.isArray(srcValue)) {
+          target[key] = srcValue.slice();
+          return;
+        }
+
+        if (srcValue && typeof srcValue === 'object') {
+          if (
+            !target[key] ||
+            typeof target[key] !== 'object' ||
+            Array.isArray(target[key])
+          ) {
+            target[key] = {};
+          }
+          deepMerge(target[key], srcValue);
+          return;
+        }
+
+        target[key] = srcValue;
+      });
+      return target;
+    }
+
+    const defaultRevealOptions = {
+      width: '100%',
+      height: '100%',
+      controls: true,
+      progress: true,
+      history: true,
+      transition: 'slide',
+      backgroundTransition: 'none',
+      center: false,
+      pdfSeparateFragments: false,
+      highlight: {
+        highlightOnLoad: true,
+        lineNumbers: true,
+        // Diagram sources stay plain text for DiagramHandler to draw.
+        beforeHighlight: function (hljs) {
+          hljs.configure({ noHighlightRe: /^(no-?highlight|mermaid|plantuml|markmap)$/i });
+        },
+      },
+      slideNumber: false,
+      showSlideNumber: 'all',
+      hash: true,
+      plugins: [
+        RevealMarkdown,
+        RevealHighlight,
+        RevealNotes,
+        // Disable zoom in PPT mode to avoid layout issues
+        // RevealZoom,
+        RevealMath.KaTeX,
+      ],
+    };
+
+    const inlineRevealOptions = loadInlineRevealOptions();
+    const mergedRevealOptions = deepMerge(
+      deepMerge({}, defaultRevealOptions),
+      inlineRevealOptions,
+    );
+
+    Reveal.initialize(mergedRevealOptions);
+
+    // Reveal hides slides beyond `viewDistance` (slide 4+) until the user
+    // approaches them, so measuring only once at DOMContentLoaded saw
+    // `clientHeight === 0` and left slide 4+ unscrollable (#587).
+    function updateSlideOverflow() {
+      const viewportHeight = document.body.offsetHeight || window.innerHeight || 1;
+      document.querySelectorAll('.reveal .slides section').forEach((item) => {
+        if (item.querySelector(':scope > section')) return;
+        if (item.childElementCount === 1) {
+          item.classList.add('section-center', 'center');
+          return;
+        }
+        const contentHeight = Math.max(item.scrollHeight, item.clientHeight);
+        if (contentHeight === 0) return;
+        if (contentHeight / viewportHeight > 0.75) {
+          item.classList.add('section-option');
+        } else {
+          item.classList.remove('section-option');
+        }
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+      updateSlideOverflow();
+      MiaoYanCommon.setupAttachmentLinks();
+    });
+    if (Reveal.isReady()) {
+      updateSlideOverflow();
+      MiaoYanCommon.setupAttachmentLinks();
+    }
+    Reveal.on('ready', function () {
+      updateSlideOverflow();
+      MiaoYanCommon.setupAttachmentLinks();
+    });
+    Reveal.on('slidechanged', updateSlideOverflow);
+    window.addEventListener('resize', updateSlideOverflow);
+  </script>
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      // Optimize images using common module
+      MiaoYanCommon.optimizeImages();
+
+      // Diagrams are drawn once reveal has written the slides and
+      // highlight.js has passed over them.
+      if (Reveal.isReady()) DiagramHandler.initializeForPPT();
+      else Reveal.on('ready', function () { DiagramHandler.initializeForPPT(); });
+    });
+  </script>
+  <script>
+    function postBackgroundColor (currentSlide) {
+      let color = '';
+      if (
+        currentSlide &&
+        currentSlide.dataset &&
+        currentSlide.dataset.background
+      ) {
+        color = currentSlide.dataset.background;
+      }
+      window.webkit &&
+        window.webkit.messageHandlers.revealBackgroundColor.postMessage(
+          color,
+        );
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+      Reveal.on('ready', (event) => {
+        postBackgroundColor(event.currentSlide);
+      });
+      Reveal.on('slidechanged', (event) => {
+        postBackgroundColor(event.currentSlide);
+      });
+    });
+  </script>
+</body>
+
+</html>

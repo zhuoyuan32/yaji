@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+
+  <style>
+    /* Critical styles to prevent flash：与 index.html 保持一致 */
+    :root {
+      --bg-color: #FFFFFF;
+      --text-color: #262626;
+      --code-bg: #F5F4ED;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-color: #1E1D1B;
+        --text-color: #D6D1C6;
+        --code-bg: #282724;
+        /* 选区：12% 深绿在深底上几乎看不见，换成亮一档的品牌绿 */
+        --primary-light: rgba(84, 197, 159, 0.32);
+      }
+    }
+
+    .darkmode {
+      --bg-color: #1E1D1B;
+      --text-color: #D6D1C6;
+      --code-bg: #282724;
+    }
+
+    /* 暗色下选中文字：12% 的深绿压在深色底上几乎看不出选区。
+       CodeMirror 的选区是它自己画的 .cm-selectionBackground（用这个变量），
+       所以直接改变量最保险，不用跟一堆选择器拼优先级。 */
+    .darkmode {
+      --primary-light: rgba(84, 197, 159, 0.32);
+    }
+
+    html,
+    body {
+      background: var(--bg-color);
+      color: var(--text-color);
+      margin: 0;
+      padding: 0;
+    }
+  </style>
+
+  <link rel="stylesheet" href="css/typography.css" />
+  <link rel="stylesheet" href="css/theme-light.css" />
+  <link rel="stylesheet" href="css/theme-dark.css" />
+  <link rel="stylesheet" href="css/base.css" />
+  <!-- 图表（mermaid / plantuml / markmap）的底色、圆角、内边距和字体都在这份里，
+       编辑面用同一套类名（.mermaid-image-container / .language-mermaid …），
+       跟预览同源才不会两边不一样。 -->
+  <link rel="stylesheet" href="css/diagrams.css" />
+
+  <title></title>
+
+  <style>
+    /* 原生侧注入的 previewStyle()：与预览用的是同一份字体/字号/栏宽 */
+    DOWN_CSS
+  </style>
+</head>
+
+<body>
+  <script>
+    if ('CUSTOM_CSS' === 'darkmode') {
+      document.documentElement.classList.add('darkmode');
+      document.body.classList.add('darkmode');
+    }
+  </script>
+
+  <div class="markdown-body heti" id="write">
+    <div id="editor"></div>
+  </div>
+
+  <script>
+    if ('CUSTOM_CSS' === 'darkmode') {
+      document.getElementById('write').classList.add('darkmode');
+    }
+  </script>
+
+  <link rel="stylesheet" href="css/katex.min.css" />
+  <script src="js/theme-config.js"></script>
+  <script src="js/theme-manager.js"></script>
+  <script src="js/d3.min.js"></script>
+  <script src="js/markmap.min.js"></script>
+  <script src="js/markmap-view.min.js"></script>
+  <script src="js/mermaid.min.js"></script>
+  <script src="js/plantuml-encoder.min.js"></script>
+  <script src="js/lightense.min.js"></script>
+  <script src="js/katex.min.js"></script>
+  <script src="js/highlight.min.js"></script>
+  <script src="js/wysiwyg.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,10 @@
+{
+  "name": "雅记 Native",
+  "slug": "yaji-native",
+  "identifier": "com.zhuozhirong.yaji.native",
+  "version": "0.1.0",
+  "out": "build",
+  "macos": {
+    "icon": "resources/app.icns"
+  }
+}

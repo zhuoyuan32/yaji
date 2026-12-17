@@ -1,0 +1,7 @@
+/build/
+/.mygo/
+/yaji-native
+/vendor/**/*.test
+.DS_Store
+/docs/
+/VALIDATION.md
