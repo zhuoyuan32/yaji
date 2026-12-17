@@ -1,6 +1,6 @@
 # 雅记
 
-本地优先的 macOS Markdown 笔记应用，用 Go 与 [MyGo](https://github.com/egoist/mygo) 原生实现。
+本地优先的跨平台 Markdown 笔记应用，用 Go 与 [MyGo](https://github.com/egoist/mygo) 原生实现；macOS 为完整验证平台，Windows 与 Linux 提供实验性桌面构建。
 
 界面、编辑器、公式与图表排版、文件读写都在 Go 内完成，不使用 Electron、WebView 前端或 npm；阅读视图与演示页复用仓库自带的静态页面资源。
 
@@ -59,7 +59,7 @@
 
 ## 环境与构建
 
-面向 Apple Silicon（macOS 13+），需要 Go 1.27.3+ 与 Xcode Command Line Tools。
+macOS 13+（Universal：Apple Silicon 与 Intel），需要 Go 1.27.3+ 与 Xcode Command Line Tools。Windows 与 Linux 使用同一份 Go 源码交叉编译，无需 cgo。
 
 ```sh
 # 开发运行
@@ -68,17 +68,29 @@ go run ./app
 # 指定隔离测试库与设置文件
 go run ./app -library /absolute/path/to/test-library -settings /absolute/path/to/test-preferences.json
 
-# 构建 macOS 应用与 DMG
+# 构建当前平台
 go tool mygo build
+
+# 一次构建多个平台
+go tool mygo build -platform darwin/universal,linux/amd64,windows/amd64
 ```
 
-构建产物位于 `build/darwin-arm64/`：`雅记.app` 与 `yaji-native-0.1.0-arm64.dmg`。应用标识为 `com.zhuozhirong.yaji.native`，与正式版 `com.zhuozhirong.yaji` 数据独立。本地构建使用 ad hoc 签名，未做 Developer ID 签名与 Apple 公证。
+构建产物：
+- macOS：`build/darwin-universal/雅记.app` 与 `yaji-native-0.1.0.dmg`（Apple Silicon 与 Intel 通用）。应用标识为 `com.zhuozhirong.yaji.native`，与正式版 `com.zhuozhirong.yaji` 数据独立。本地构建使用 ad hoc 签名，未做 Developer ID 签名与 Apple 公证。
+- Windows：`build/windows-amd64/雅记.exe` 以及 NSIS 安装程序 `yaji-native-setup-0.1.0-amd64.exe`。
+- Linux：`build/linux-amd64/` 下的 Debian 包、RPM 包、`yaji-native-0.1.0-linux-amd64.tar.gz`（含 `install.sh`）与 `PKGBUILD`。
 
 ### GitHub Actions
 
-推送到 `main` 或手动触发 `Actions → Build macOS App` 时，GitHub 会在 Apple Silicon runner（`macos-15`）上运行 `go vet`、测试，并用 `go tool mygo build` 构建应用与 DMG；产物在该次运行的 **Artifacts → `yaji-macos-arm64`** 中下载（DMG 与应用 zip）。
+推送到 `main` 或手动触发 `Actions → Build Apps` 时，GitHub 会并行构建三个平台：
 
-推送 `v*` 标签（例如 `git tag v0.1.0 && git push origin v0.1.0`）会额外创建一个 GitHub Release，并附上 DMG 与 zip。
+| 平台 | Runner | 产物 Artifact |
+| --- | --- | --- |
+| macOS Universal（arm64 + amd64） | `macos-15` | `yaji-macos-universal`：DMG 与应用 zip；同时运行 `go vet` 与测试 |
+| Windows x64 | `windows-latest` | `yaji-windows-amd64`：便携 exe 与 NSIS 安装程序 |
+| Linux x64 | `ubuntu-24.04` | `yaji-linux-amd64`：tar.gz、deb、rpm |
+
+推送 `v*` 标签（例如 `git tag v0.1.0 && git push origin v0.1.0`）时，三个平台的产物会汇总到同一个 GitHub Release 中。
 
 ## 项目结构
 
@@ -128,7 +140,7 @@ MYGO_AUTOMATION=/tmp/yaji-native-qa.sock /tmp/yaji-native-qa -library /absolute/
 
 ## 已知限制
 
-- 仅支持 macOS Apple Silicon；Windows、Linux 与目录移入废纸篓的跨平台实现未完成。
+- macOS 为完整验证平台；Windows 与 Linux 目前是实验性构建，尚未做真机验收：这两个平台暂未接入系统钥匙串（AI 服务商密钥与 WebDAV 密码不可用）、`!darwin` 下未启用文件夹无覆盖移动与系统废纸篓、pin 扩展属性与创建时间读取也受限（创建时间退回修改时间）。
 - iCloud 同步、双向链接、语义搜索与附件导入尚未实现；WebDAV 只在本地测试服务器上验收。
 - AI 服务商只在本机假服务上验收，真实第三方服务与 Ollama 尚未逐项实机验证；排版与交互也未做与 Swift 原版的 1:1 对齐。
 - AppKit 自绘部件（标准窗口菜单、快捷键录制控件）和部分服务商／字体名称仍保持英文。

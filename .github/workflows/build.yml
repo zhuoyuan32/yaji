@@ -1,4 +1,4 @@
-name: Build macOS App
+name: Build Apps
 
 on:
   workflow_dispatch:
@@ -14,10 +14,10 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
-    name: Build 雅记 (Apple Silicon)
+  macos:
+    name: macOS (Universal)
     runs-on: macos-15
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -41,31 +41,121 @@ jobs:
         run: go test ./... -count=1
 
       - name: Build app and DMG
-        run: go tool mygo build
+        run: go tool mygo build -platform darwin/universal
 
-      - name: Zip app bundle
+      - name: Stage release files
         run: |
           set -euo pipefail
-          cd build/darwin-arm64
           version="${GITHUB_REF_NAME#v}"
-          ditto -c -k --sequesterRsrc --keepParent "雅记.app" "yaji-${version}-arm64.zip"
-          ls -lh
+          mkdir -p release
+          cp build/darwin-universal/*.dmg release/
+          ditto -c -k --sequesterRsrc --keepParent "build/darwin-universal/雅记.app" \
+            "release/yaji-${version}-macos-universal.zip"
+          ls -lh release
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: yaji-macos-arm64
-          path: |
-            build/darwin-arm64/*.dmg
-            build/darwin-arm64/*.zip
+          name: yaji-macos-universal
+          path: release/*
           if-no-files-found: error
 
+  windows:
+    name: Windows (x64)
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Resolve version
+        shell: pwsh
+        run: |
+          $version = (Get-Content mygo.json -Raw | ConvertFrom-Json).version
+          "VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          Write-Output "version=$version"
+
+      - name: Build app and installer
+        shell: pwsh
+        run: go tool mygo build -platform windows/amd64
+
+      - name: Stage release files
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force release | Out-Null
+          Copy-Item "build/windows-amd64/雅记.exe" "release/yaji-$env:VERSION-windows-amd64.exe"
+          Get-ChildItem "build/windows-amd64/*setup*.exe" | ForEach-Object {
+            Copy-Item $_.FullName "release/$($_.Name)"
+          }
+          Get-ChildItem release | Format-Table Name, Length
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: yaji-windows-amd64
+          path: release/*
+          if-no-files-found: error
+
+  linux:
+    name: Linux (x64)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Show toolchain
+        run: |
+          uname -a
+          go version
+
+      - name: Build Linux packages
+        run: go tool mygo build -platform linux/amd64
+
+      - name: Stage release files
+        run: |
+          set -euo pipefail
+          mkdir -p release
+          cp build/linux-amd64/*.tar.gz build/linux-amd64/*.deb build/linux-amd64/*.rpm release/
+          ls -lh release
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: yaji-linux-amd64
+          path: release/*
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    needs: [macos, windows, linux]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release
+          merge-multiple: true
+
+      - name: List release files
+        run: ls -lh release
+
       - name: Create GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           name: 雅记 ${{ github.ref_name }}
           generate_release_notes: true
-          files: |
-            build/darwin-arm64/*.dmg
-            build/darwin-arm64/*.zip
+          files: release/*
