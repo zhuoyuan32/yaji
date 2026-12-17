@@ -1151,12 +1151,16 @@ func (a *notebookApp) columns() {
 	if a.frostedDark() && !a.presenting.Get() {
 		inner := list
 		left := float32(0)
+		leftRadius, leftBorder := float32(0), float32(0)
 		if !a.sidebarVisible.Get() {
 			left = frostedCardInset
+			leftRadius, leftBorder = frostedCardRadius, .5
 		}
 		// The content pane is a rounded panel inset from the window's top,
 		// right and bottom edges; the sidebar gradient shows through the gap.
-		// Its left edge sits against the sidebar, as in the reference window.
+		// With the sidebar shown its left edge meets the sidebar flush, with
+		// no divider or left border: only the top, right and bottom are
+		// outlined, and just the right corners are rounded.
 		content = func() {
 			ui.Column().Style(
 				s.Grow(1), s.Height(s.Fill), s.MinWidth(0), s.MinHeight(0), s.Gap(0),
@@ -1165,17 +1169,21 @@ func (a *notebookApp) columns() {
 				ui.Column().Style(
 					s.Grow(1), s.Height(s.Fill), s.MinWidth(0), s.MinHeight(0),
 					s.Background(func() s.Color { return a.pageFill() }),
-					s.Radius(frostedCardRadius), s.Overflow(s.Clip),
-					s.BorderWidth(.5), s.BorderColor(frostedCardEdge),
+					s.Radius(leftRadius, frostedCardRadius, frostedCardRadius, leftRadius), s.Overflow(s.Clip),
+					s.BorderWidth(.5, .5, .5, leftBorder), s.BorderColor(frostedCardEdge),
 				).Children(func() { inner() })
 			})
 		}
 	}
 	if a.sidebarVisible.Get() && !a.presenting.Get() {
-		ui.Split(a.sidebarW, a.sidebar, content).
+		side := ui.Split(a.sidebarW, a.sidebar, content).
 			Limits(ui.SplitLimits{FirstMin: 100, FirstMax: 400}).
-			Reset(sidebarWidth).
-			Style(s.Height(s.Fill), s.Grow(1), s.MinWidth(0))
+			Reset(sidebarWidth)
+		if a.frostedDark() {
+			// No 1 DIP divider line between the sidebar and the content pane.
+			side.Gap(0)
+		}
+		side.Style(s.Height(s.Fill), s.Grow(1), s.MinWidth(0))
 		return
 	}
 	content()
