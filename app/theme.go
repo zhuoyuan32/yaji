@@ -138,6 +138,9 @@ var (
 // mid-grey selection.
 var (
 	frostedPage = s.LightDark(s.Hex("#FAFBFD"), s.Hex("#111113"))
+	// frostedNoteListPage is the separate note-list panel in the frosted skin:
+	// slightly lighter than the content page in dark, slightly cooler in light.
+	frostedNoteListPage = s.LightDark(s.Hex("#F4F5F8"), s.Hex("#18181A"))
 	// frostedSand is the frosted skin's selection plate: light is
 	// sidebarSelectionBackgroundColor, dark a neutral translucent grey.
 	frostedSand = s.LightDark(s.Hex("#8993A4").Alpha(.20), s.Hex("#FFFFFF").Alpha(.07))
@@ -224,6 +227,15 @@ func (a *notebookApp) shellFill() s.Color {
 func (a *notebookApp) sidebarFill() s.Color {
 	if a.frosted() {
 		return s.Transparent
+	}
+	return paper
+}
+
+// noteListFill is the note-list column's background: the frosted skin's own
+// raised tint when it stands as its own panel, paper otherwise.
+func (a *notebookApp) noteListFill() s.Color {
+	if a.frosted() {
+		return frostedNoteListPage
 	}
 	return paper
 }

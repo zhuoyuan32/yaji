@@ -1137,54 +1137,87 @@ func (a *notebookApp) columns() {
 		})
 
 	}
-	list := func() {
-		if a.workspace.prefs.Get().NoteList && !a.presenting.Get() {
-			ui.Split(a.noteListW, a.noteList, editor).
-				Limits(ui.SplitLimits{FirstMin: 180, FirstMax: 600}).
-				Reset(noteListWidth).
+	if !a.frosted() || a.presenting.Get() {
+		list := func() {
+			if a.workspace.prefs.Get().NoteList && !a.presenting.Get() {
+				ui.Split(a.noteListW, a.noteList, editor).
+					Limits(ui.SplitLimits{FirstMin: 180, FirstMax: 600}).
+					Reset(noteListWidth).
+					Style(s.Height(s.Fill), s.Grow(1), s.MinWidth(0))
+				return
+			}
+			editor()
+		}
+		if a.sidebarVisible.Get() && !a.presenting.Get() {
+			ui.Split(a.sidebarW, a.sidebar, list).
+				Limits(ui.SplitLimits{FirstMin: 100, FirstMax: 400}).
+				Reset(sidebarWidth).
 				Style(s.Height(s.Fill), s.Grow(1), s.MinWidth(0))
 			return
 		}
-		editor()
+		list()
+		return
 	}
-	content := list
-	if a.frosted() && !a.presenting.Get() {
-		inner := list
-		left := float32(0)
-		leftBorder := float32(0)
-		if !a.sidebarVisible.Get() {
-			left = frostedCardInset
-			leftBorder = .5
+	// Frosted skin: each pane is its own rounded panel. The gap around and
+	// between the panels shows the sidebar gradient; a pane flush against the
+	// sidebar has no left border line, while a pane separated by a gap does.
+	pane := func(inner func(), fill func() s.Color, left, right float32) func() {
+		border := float32(.5)
+		if left == 0 {
+			border = 0
 		}
-		// The content pane is a rounded panel inset from the window's top,
-		// right and bottom edges; the sidebar gradient shows through the gap.
-		// With the sidebar shown its left edge meets the sidebar flush, with
-		// no divider or left border, but all four corners stay rounded: only
-		// the top, right and bottom are outlined.
-		content = func() {
+		return func() {
 			ui.Column().Style(
 				s.Grow(1), s.Height(s.Fill), s.MinWidth(0), s.MinHeight(0), s.Gap(0),
-				s.Padding(frostedCardInset, frostedCardInset, frostedCardInset, left),
+				s.Padding(frostedCardInset, right, frostedCardInset, left),
 			).Children(func() {
 				ui.Column().Style(
 					s.Grow(1), s.Height(s.Fill), s.MinWidth(0), s.MinHeight(0),
-					s.Background(func() s.Color { return a.pageFill() }),
+					s.Background(fill),
 					s.Radius(frostedCardRadius), s.Overflow(s.Clip),
-					s.BorderWidth(.5, .5, .5, leftBorder), s.BorderColor(frostedCardEdge),
+					s.BorderWidth(.5, .5, .5, border), s.BorderColor(frostedCardEdge),
 				).Children(func() { inner() })
 			})
 		}
 	}
-	if a.sidebarVisible.Get() && !a.presenting.Get() {
-		side := ui.Split(a.sidebarW, a.sidebar, content).
-			Limits(ui.SplitLimits{FirstMin: 100, FirstMax: 400}).
-			Reset(sidebarWidth)
-		if a.frosted() {
-			// No 1 DIP divider line between the sidebar and the content pane.
-			side.Gap(0)
+	sidebarShown := a.sidebarVisible.Get()
+	noteListShown := a.workspace.prefs.Get().NoteList
+	editorLeft := float32(0)
+	if noteListShown || !sidebarShown {
+		editorLeft = frostedCardInset
+	}
+	editorPane := pane(editor, func() s.Color { return a.pageFill() }, editorLeft, frostedCardInset)
+	if noteListShown {
+		noteLeft := float32(0)
+		if !sidebarShown {
+			noteLeft = frostedCardInset
 		}
-		side.Style(s.Height(s.Fill), s.Grow(1), s.MinWidth(0))
+		notePane := pane(a.noteList, func() s.Color { return a.noteListFill() }, noteLeft, 0)
+		panes := func() {
+			ui.Split(a.noteListW, notePane, editorPane).
+				Limits(ui.SplitLimits{FirstMin: 180, FirstMax: 600}).
+				Reset(noteListWidth).
+				Gap(0).
+				Style(s.Height(s.Fill), s.Grow(1), s.MinWidth(0))
+		}
+		if sidebarShown {
+			ui.Split(a.sidebarW, a.sidebar, panes).
+				Limits(ui.SplitLimits{FirstMin: 100, FirstMax: 400}).
+				Reset(sidebarWidth).
+				Gap(0).
+				Style(s.Height(s.Fill), s.Grow(1), s.MinWidth(0))
+			return
+		}
+		panes()
 		return
 	}
-	content()
+	if sidebarShown {
+		ui.Split(a.sidebarW, a.sidebar, editorPane).
+			Limits(ui.SplitLimits{FirstMin: 100, FirstMax: 400}).
+			Reset(sidebarWidth).
+			Gap(0).
+			Style(s.Height(s.Fill), s.Grow(1), s.MinWidth(0))
+		return
+	}
+	editorPane()
 }

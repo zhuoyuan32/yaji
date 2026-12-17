@@ -14,7 +14,7 @@ func (a *notebookApp) noteList() {
 	if !a.sidebarVisible.Peek() {
 		left = 92
 	}
-	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Gap(0), s.Background(func() s.Color { return a.pageFill() })).Children(func() {
+	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Gap(0), s.Background(func() s.Color { return a.noteListFill() })).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Height(chromeHeight), s.NoShrink(true), s.Gap(7), s.Align(s.Center), s.Padding(11, 12, 11, left)).Children(func() {
 			// The original's note list leads with the sidebar toggle (its
 			// icon_sidebar_left), which is where you reach for it when the
