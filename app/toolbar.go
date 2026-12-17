@@ -221,7 +221,7 @@ func (a *notebookApp) editorHeader(n *editorSession) {
 				preview, presenting := a.previewOnly(), a.presentingNote()
 				source := n.source
 				wysiwyg := !source && !preview && !presenting && !split
-				iconButtonActive("list", tr("显示或隐藏侧栏"), sidebar, func() {
+				iconButtonActive("sidebar", tr("显示或隐藏侧栏"), sidebar, func() {
 					a.sidebarVisible.Set(!a.sidebarVisible.Peek())
 				})
 				iconButton("format", tr("格式化 Markdown"), a.formatMarkdown).Disabled(a.busy)

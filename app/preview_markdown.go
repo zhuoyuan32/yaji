@@ -82,6 +82,15 @@ func (a *notebookApp) markdownOptions(notePath, face string, size float32, p pre
 	}
 }
 
+// previewNative draws one note with the app's own Go Markdown renderer, skipping
+// the reading web view. Exports call it offscreen: a web view is a native view
+// a tester's picture cannot hold.
+func (a *notebookApp) previewNative(n *editorSession) {
+	_, body := splitFrontmatter(n.body())
+	p := a.workspace.prefs.Peek()
+	a.markdownPreview(n, body, "笔记预览", previewFontOf(p), previewSizeOf(p), p)
+}
+
 // markdownPreview draws one note's Markdown as the reading view. A line that is
 // only an image reference is drawn as its own block, the way the original's
 // webview shows it between paragraphs: the view loads images after its first

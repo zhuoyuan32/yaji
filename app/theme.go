@@ -147,35 +147,35 @@ var (
 )
 
 // frostedLightStops is the light frosted sidebar's vertical gradient: cool
-// grey-blue at the top, a faint warm blush around three quarters down, then
+// grey-blue at the top, a soft ink-green glow around three quarters down, then
 // cooling toward the bottom.
 var frostedLightStops = []ui.GradientStop{
 	{Color: s.Hex("#E7EAEF"), At: 0},
 	{Color: s.Hex("#EAECF0"), At: .11},
-	{Color: s.Hex("#EDEFF2"), At: .25},
-	{Color: s.Hex("#F0F0F2"), At: .38},
-	{Color: s.Hex("#F2EFF0"), At: .51},
-	{Color: s.Hex("#F3EDEE"), At: .62},
-	{Color: s.Hex("#F2E9EA"), At: .74},
-	{Color: s.Hex("#EFE8EA"), At: .82},
-	{Color: s.Hex("#EAE6EB"), At: .90},
-	{Color: s.Hex("#E3E5EC"), At: 1},
+	{Color: s.Hex("#ECEFEF"), At: .25},
+	{Color: s.Hex("#E9F0EC"), At: .38},
+	{Color: s.Hex("#E3F0E9"), At: .51},
+	{Color: s.Hex("#DAEFE4"), At: .62},
+	{Color: s.Hex("#CFEBDD"), At: .74},
+	{Color: s.Hex("#DCEFE4"), At: .82},
+	{Color: s.Hex("#E5EEEA"), At: .90},
+	{Color: s.Hex("#E6EAEE"), At: 1},
 }
 
-// frostedDarkStops is the dark frosted sidebar's vertical gradient, sampled from
-// the reference window: cool grey at the top, warming to #2A2426 around three
-// quarters down, then cooling and darkening toward the bottom.
+// frostedDarkStops is the dark frosted sidebar's vertical gradient: cool grey
+// at the top, blending into the brand ink-green (#28785A) around three quarters
+// down, then darkening toward the bottom.
 var frostedDarkStops = []ui.GradientStop{
 	{Color: s.Hex("#1F2229"), At: 0},
-	{Color: s.Hex("#22242A"), At: .11},
-	{Color: s.Hex("#24262A"), At: .25},
-	{Color: s.Hex("#27272A"), At: .38},
-	{Color: s.Hex("#292629"), At: .51},
-	{Color: s.Hex("#2A2628"), At: .62},
-	{Color: s.Hex("#2A2426"), At: .74},
-	{Color: s.Hex("#262326"), At: .82},
-	{Color: s.Hex("#212125"), At: .90},
-	{Color: s.Hex("#1C1E24"), At: 1},
+	{Color: s.Hex("#22252B"), At: .11},
+	{Color: s.Hex("#232A2C"), At: .25},
+	{Color: s.Hex("#24322F"), At: .38},
+	{Color: s.Hex("#243C35"), At: .51},
+	{Color: s.Hex("#24473C"), At: .62},
+	{Color: s.Hex("#254E40"), At: .74},
+	{Color: s.Hex("#224438"), At: .82},
+	{Color: s.Hex("#1E3530"), At: .90},
+	{Color: s.Hex("#1A2628"), At: 1},
 }
 
 // frostedCard* describe the frosted content pane: the rounded panel to the

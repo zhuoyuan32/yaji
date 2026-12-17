@@ -33,7 +33,7 @@ func (a *notebookApp) noteImage(n *editorSession) (image.Image, error) {
 		ui.Column().Style(
 			s.Width(width), s.Background(func() s.Color { return a.pageFill() }),
 			s.Padding(12, 32), s.Gap(10),
-		).Children(func() { a.preview(n, false) })
+		).Children(func() { a.previewNative(n) })
 	}
 	// A page generously taller than the note: the preview lays its text out at
 	// its own height and leaves the rest as paper, which the crop trims.
