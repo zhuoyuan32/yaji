@@ -94,8 +94,7 @@ func renderDir(dir string) (string, error) {
 // drawn by this app alone (see preview_markdown.go).
 func renderPagePath() string { return renderPageNamed("index.html") }
 
-// renderPageNamed is where one of the bundle's pages sits once unpacked: the
-// reading page (index.html) or the original's editor (wysiwyg.html).
+// renderPageNamed is where one of the bundle's pages sits once unpacked.
 func renderPageNamed(name string) string {
 	dir, err := os.UserCacheDir()
 	if err != nil {

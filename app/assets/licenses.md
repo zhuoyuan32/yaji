@@ -53,13 +53,12 @@ Hensel, Apache License 2.0 (KaTeX adaptation under the MIT License).
 - **License:** SIL Open Font License, Version 1.1
 - **Bundled files:** the 20 `css/fonts/KaTeX_*.woff2` files, unchanged
 
-### Mermaid 11.14.0 and its ELK layout
+### Mermaid 11.14.0
 
 - **Source:** <https://github.com/mermaid-js/mermaid>
 - **Copyright:** Copyright (c) 2014 - 2022 Knut Sveidqvist
 - **License:** MIT License
-- **Bundled files:** `js/mermaid.min.js`, `js/mermaid-layout-elk.js`,
-  `js/mermaid-layout-elk-render.js`, `js/mermaid-layout-elk-chunk.js`
+- **Bundled files:** `js/mermaid.min.js`
 
 The Mermaid bundle contains these packages, whose license comments its build
 kept:
@@ -152,30 +151,6 @@ JavaScript (elkjs):
 - **Copyright:** Copyright (C) 2015 by Markus Hedvall
 - **License:** MIT License
 - **Bundled file:** `js/plantuml-encoder.min.js`
-
-### reveal.js 4.3.1
-
-- **Source:** <https://github.com/hakimel/reveal.js>
-- **Copyright:** Copyright (C) 2011-2022 Hakim El Hattab, http://hakim.se, and
-  reveal.js contributors
-- **License:** MIT License
-- **Bundled files:** `ppt/dist/` and the highlight, markdown, math, notes and
-  zoom plugins in `ppt/plugin/`
-
-The reveal.js files also contain:
-
-- **zoom.js 0.3,** modified for use with reveal.js: Copyright (C) 2011-2014
-  Hakim El Hattab, MIT License.
-- **marked:** Copyright (c) 2018+, MarkedJS; Copyright (c) 2011-2018,
-  Christopher Jeffrey, <https://github.com/markedjs/marked>, MIT License.
-- **highlight.js 10.7.2:** Copyright (c) 2006, Ivan Sagalaev, BSD 3-Clause
-  License.
-- **highlightjs-line-numbers.js 2.8.0:** Copyright (c) 2017 Yauheni Pakala,
-  <https://github.com/wcoder/highlightjs-line-numbers.js>, MIT License.
-- **core-js 3.12.1:** Copyright (c) 2014-2021 Denis Pushkarev,
-  <https://github.com/zloirock/core-js>, MIT License.
-- **reset.css 4.0:** Eric Meyer, <http://meyerweb.com/eric/tools/css/reset/>,
-  public domain.
 
 ## 完整许可原文
 

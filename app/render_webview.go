@@ -16,8 +16,8 @@ import (
 // and this host does not: window.webkit.messageHandlers, which the page posts a
 // checkbox click or an image probe through, and window.__miaoyanSync, which it
 // calls to rebuild its scroll mapping after a note is patched in. Messages land
-// in __yajiOutbox, which drainMessages asks for. revealBackgroundColor is how
-// the presentation page (ppt.html) asks for the slide's own background.
+// in __yajiOutbox, which drainMessages asks for. revealBackgroundColor is the
+// page's hook for a slide's own background.
 const hostShim = `(function () {
   // The page posts through window.webkit.messageHandlers, as it does in the
   // original's WKWebView, and those handlers put what they carry in an outbox
@@ -120,7 +120,6 @@ type renderView struct {
 	html  string
 	theme string
 	css   string
-	page  string
 }
 
 // newRenderView makes the web view of win and loads the render page into it. It
@@ -244,58 +243,6 @@ func (r *renderView) setHTML(html, theme, css, paper string) (bool, error) {
 	}
 	// The page answers false until its scripts have run: the note was not shown,
 	// and the caller has to ask again rather than keep the placeholder.
-	shown, _ := out.(bool)
-	return shown, nil
-}
-
-// destroy closes the web view. The window closes it too, when it goes.
-func (r *renderView) destroy() {
-	if r == nil || r.v == nil {
-		return
-	}
-	r.v.Destroy()
-	r.mu.Lock()
-	r.v = nil
-	r.mu.Unlock()
-}
-
-// newEditorView makes the original's editor page (wysiwyg.html) in its own web
-// view: the same renderers as the reading view, so 所见即所得 and 阅读 match.
-func newEditorView(win *mygo.Window) (*renderView, error) {
-	path := renderPageNamed("wysiwyg.html")
-	if path == "" || win == nil {
-		return nil, errNoRenderPage
-	}
-	v, err := win.NewWebView(mygo.WebViewOptions{BackgroundColor: "#00000000", Transparent: true})
-	if err != nil {
-		return nil, err
-	}
-	if err := v.Page().LoadFile(path); err != nil {
-		v.Destroy()
-		return nil, err
-	}
-	return &renderView{v: v, theme: "light", page: "editor"}, nil
-}
-
-// setNoteText hands the editor page a note's Markdown and, on first use, mounts
-// it. The page posts its edits back as {type:"change", text} through the shim.
-func (r *renderView) setNoteText(text string) (bool, error) {
-	if r == nil || r.v == nil {
-		return false, errNoRenderPage
-	}
-	payload, err := json.Marshal(text)
-	if err != nil {
-		return false, err
-	}
-	if _, err := r.v.Page().Eval(hostShim); err != nil {
-		return false, err
-	}
-	out, err := r.v.Page().Eval("(function(){var w=window.MiaoYanWysiwyg;" +
-		"if(!w) return false; if(!w.__yajiMounted){w.mount();w.__yajiMounted=true;}" +
-		"if(w.setText) w.setText(" + string(payload) + "); return true;})()")
-	if err != nil {
-		return false, err
-	}
 	shown, _ := out.(bool)
 	return shown, nil
 }

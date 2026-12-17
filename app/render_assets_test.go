@@ -28,7 +28,6 @@ func TestTheOriginalPageUnpacksWithItsAssets(t *testing.T) {
 		filepath.Join("css", "theme-dark.css"),
 		filepath.Join("css", "theme-light.css"),
 		filepath.Join("css", "typography.css"),
-		"ppt.html",
 	}
 	for _, rel := range want {
 		if _, err := os.Stat(filepath.Join(root, rel)); err != nil {

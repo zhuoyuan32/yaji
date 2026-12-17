@@ -614,7 +614,7 @@ const MiaoYanCommon = {
   // `katex.ParseError`. `auto-render` only recovers from `katex.ParseError` and
   // rethrows everything else, which aborts rendering for every subsequent
   // formula on the page. Keep this guard and its array error codes in sync with
-  // `ppt/plugin/math/math.js` when upgrading KaTeX / mhchem.
+  // mhchem's own extension when upgrading KaTeX / mhchem.
   guardKaTeXRender() {
     const katex = window.katex;
     if (!katex || katex.__miaoyanMhchemGuarded || typeof katex.render !== 'function') {
