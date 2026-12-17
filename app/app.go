@@ -1151,16 +1151,16 @@ func (a *notebookApp) columns() {
 	if a.frostedDark() && !a.presenting.Get() {
 		inner := list
 		left := float32(0)
-		leftRadius, leftBorder := float32(0), float32(0)
+		leftBorder := float32(0)
 		if !a.sidebarVisible.Get() {
 			left = frostedCardInset
-			leftRadius, leftBorder = frostedCardRadius, .5
+			leftBorder = .5
 		}
 		// The content pane is a rounded panel inset from the window's top,
 		// right and bottom edges; the sidebar gradient shows through the gap.
 		// With the sidebar shown its left edge meets the sidebar flush, with
-		// no divider or left border: only the top, right and bottom are
-		// outlined, and just the right corners are rounded.
+		// no divider or left border, but all four corners stay rounded: only
+		// the top, right and bottom are outlined.
 		content = func() {
 			ui.Column().Style(
 				s.Grow(1), s.Height(s.Fill), s.MinWidth(0), s.MinHeight(0), s.Gap(0),
@@ -1169,7 +1169,7 @@ func (a *notebookApp) columns() {
 				ui.Column().Style(
 					s.Grow(1), s.Height(s.Fill), s.MinWidth(0), s.MinHeight(0),
 					s.Background(func() s.Color { return a.pageFill() }),
-					s.Radius(leftRadius, frostedCardRadius, frostedCardRadius, leftRadius), s.Overflow(s.Clip),
+					s.Radius(frostedCardRadius), s.Overflow(s.Clip),
 					s.BorderWidth(.5, .5, .5, leftBorder), s.BorderColor(frostedCardEdge),
 				).Children(func() { inner() })
 			})
