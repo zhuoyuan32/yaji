@@ -152,14 +152,14 @@ var (
 var frostedLightStops = []ui.GradientStop{
 	{Color: s.Hex("#E7EAEF"), At: 0},
 	{Color: s.Hex("#EAECF0"), At: .11},
-	{Color: s.Hex("#ECEFEF"), At: .25},
-	{Color: s.Hex("#E9F0EC"), At: .38},
-	{Color: s.Hex("#E3F0E9"), At: .51},
-	{Color: s.Hex("#DAEFE4"), At: .62},
-	{Color: s.Hex("#CFEBDD"), At: .74},
-	{Color: s.Hex("#DCEFE4"), At: .82},
-	{Color: s.Hex("#E5EEEA"), At: .90},
-	{Color: s.Hex("#E6EAEE"), At: 1},
+	{Color: s.Hex("#ECEDF0"), At: .25},
+	{Color: s.Hex("#EDEEEF"), At: .38},
+	{Color: s.Hex("#EDF0EE"), At: .55},
+	{Color: s.Hex("#E8F0EB"), At: .66},
+	{Color: s.Hex("#E1EFE8"), At: .74},
+	{Color: s.Hex("#E7F0EB"), At: .82},
+	{Color: s.Hex("#EAEDEC"), At: .90},
+	{Color: s.Hex("#E4E6EC"), At: 1},
 }
 
 // frostedDarkStops is the dark frosted sidebar's vertical gradient: cool grey
@@ -167,15 +167,15 @@ var frostedLightStops = []ui.GradientStop{
 // down, then darkening toward the bottom.
 var frostedDarkStops = []ui.GradientStop{
 	{Color: s.Hex("#1F2229"), At: 0},
-	{Color: s.Hex("#22252B"), At: .11},
-	{Color: s.Hex("#232A2C"), At: .25},
-	{Color: s.Hex("#24322F"), At: .38},
-	{Color: s.Hex("#243C35"), At: .51},
-	{Color: s.Hex("#24473C"), At: .62},
-	{Color: s.Hex("#254E40"), At: .74},
-	{Color: s.Hex("#224438"), At: .82},
-	{Color: s.Hex("#1E3530"), At: .90},
-	{Color: s.Hex("#1A2628"), At: 1},
+	{Color: s.Hex("#22242A"), At: .11},
+	{Color: s.Hex("#24262A"), At: .25},
+	{Color: s.Hex("#26282B"), At: .38},
+	{Color: s.Hex("#272A2C"), At: .55},
+	{Color: s.Hex("#27332F"), At: .66},
+	{Color: s.Hex("#273A33"), At: .74},
+	{Color: s.Hex("#26332F"), At: .82},
+	{Color: s.Hex("#232A2B"), At: .90},
+	{Color: s.Hex("#1D2026"), At: 1},
 }
 
 // frostedCard* describe the frosted content pane: the rounded panel to the
