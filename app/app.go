@@ -1148,7 +1148,7 @@ func (a *notebookApp) columns() {
 		editor()
 	}
 	content := list
-	if a.frostedDark() && !a.presenting.Get() {
+	if a.frosted() && !a.presenting.Get() {
 		inner := list
 		left := float32(0)
 		leftBorder := float32(0)
@@ -1179,7 +1179,7 @@ func (a *notebookApp) columns() {
 		side := ui.Split(a.sidebarW, a.sidebar, content).
 			Limits(ui.SplitLimits{FirstMin: 100, FirstMax: 400}).
 			Reset(sidebarWidth)
-		if a.frostedDark() {
+		if a.frosted() {
 			// No 1 DIP divider line between the sidebar and the content pane.
 			side.Gap(0)
 		}

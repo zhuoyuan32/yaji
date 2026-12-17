@@ -160,7 +160,7 @@ func (a *notebookApp) sidebarTree() {
 }
 
 func (a *notebookApp) sidebar() {
-	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(14, 10), s.Gap(5), s.Background(func() s.Color { return a.sidebarFill() })).Draw(a.frostedSidebarHaze).Children(func() {
+	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(14, 10), s.Gap(5), s.Background(func() s.Color { return a.sidebarFill() })).Children(func() {
 		// The traffic lights sit at the window's top left, over this column, so
 		// the first row reserves room for them and stays draggable; the two
 		// create buttons ride to their right (the user's call, 2026-12-08) and

@@ -132,22 +132,32 @@ var (
 	findFieldBg = s.LightDark(s.Hex("#EFEEE9"), s.Hex("#FFFFFF").Alpha(.07))
 )
 
-// The frosted skin's numbers: in light the original's Theme.swift values; in
-// dark the neutral charcoal surfaces sampled from the reference window — a
-// near-black page, a slightly lighter sidebar and a mid-grey selection — with
-// the sidebar's vertical gradient carrying the warm glow in the lower middle.
+// The frosted skin's numbers: in light a soft cool-grey stack with a faint warm
+// blush low down; in dark the neutral charcoal surfaces sampled from the
+// reference window — a near-black page, a slightly lighter sidebar and a
+// mid-grey selection.
 var (
-	frostedPage  = s.LightDark(s.Hex("#FAFBFD"), s.Hex("#111113"))
-	frostedTint  = s.LightDark(s.Hex("#D8DBE1").Alpha(.18), s.Hex("#FFFFFF").Alpha(.04))
-	frostedScrim = s.LightDark(s.Hex("#000000").Alpha(0), s.Hex("#161619").Alpha(.86))
-	frostedHazeA = s.LightDark(s.Hex("#AFB8D1").Alpha(.32), s.Hex("#2E2F34").Alpha(.28))
-	frostedHazeB = s.LightDark(s.Hex("#BBBBC0").Alpha(.22), s.Hex("#24252A").Alpha(.14))
-	frostedHazeC = s.LightDark(s.Hex("#A88A94").Alpha(.30), s.Hex("#1F2024").Alpha(.10))
-	frostedHazeD = s.LightDark(s.Hex("#6B7590").Alpha(.38), s.Hex("#141416").Alpha(.22))
+	frostedPage = s.LightDark(s.Hex("#FAFBFD"), s.Hex("#111113"))
 	// frostedSand is the frosted skin's selection plate: light is
 	// sidebarSelectionBackgroundColor, dark a neutral translucent grey.
 	frostedSand = s.LightDark(s.Hex("#8993A4").Alpha(.20), s.Hex("#FFFFFF").Alpha(.07))
 )
+
+// frostedLightStops is the light frosted sidebar's vertical gradient: cool
+// grey-blue at the top, a faint warm blush around three quarters down, then
+// cooling toward the bottom.
+var frostedLightStops = []ui.GradientStop{
+	{Color: s.Hex("#E7EAEF"), At: 0},
+	{Color: s.Hex("#EAECF0"), At: .11},
+	{Color: s.Hex("#EDEFF2"), At: .25},
+	{Color: s.Hex("#F0F0F2"), At: .38},
+	{Color: s.Hex("#F2EFF0"), At: .51},
+	{Color: s.Hex("#F3EDEE"), At: .62},
+	{Color: s.Hex("#F2E9EA"), At: .74},
+	{Color: s.Hex("#EFE8EA"), At: .82},
+	{Color: s.Hex("#EAE6EB"), At: .90},
+	{Color: s.Hex("#E3E5EC"), At: 1},
+}
 
 // frostedDarkStops is the dark frosted sidebar's vertical gradient, sampled from
 // the reference window: cool grey at the top, warming to #2A2426 around three
@@ -165,26 +175,27 @@ var frostedDarkStops = []ui.GradientStop{
 	{Color: s.Hex("#1C1E24"), At: 1},
 }
 
-// frostedCard* describe the dark frosted content pane: the rounded panel to the
+// frostedCard* describe the frosted content pane: the rounded panel to the
 // right of the sidebar, inset from the window's top, right and bottom edges,
 // with the sidebar gradient showing in the gap around it.
 var (
-	frostedCardEdge           = s.Hex("#272A2D")
+	frostedCardEdge           = s.LightDark(s.Hex("#DADDE4"), s.Hex("#272A2D"))
 	frostedCardRadius float32 = 10
 	frostedCardInset  float32 = 5
 )
 
-// frostedDark reports whether the window shows the dark frosted skin.
-func (a *notebookApp) frostedDark() bool { return a.frosted() && a.pageIsDark() }
-
-// drawShellBackdrop paints the dark frosted sidebar gradient behind the whole
+// drawShellBackdrop paints the frosted sidebar gradient behind the whole
 // window: the sidebar shows it directly, and it fills the gap around the inset
-// content pane, as the reference window does.
+// content pane, in both appearances.
 func (a *notebookApp) drawShellBackdrop(p *ui.Painter, r ui.Rect) {
-	if !a.frostedDark() {
+	if !a.frosted() {
 		return
 	}
-	p.FillGradient(r, ui.LinearGradient{Angle: 180, Stops: frostedDarkStops}, 0)
+	stops := frostedDarkStops
+	if !a.pageIsDark() {
+		stops = frostedLightStops
+	}
+	p.FillGradient(r, ui.LinearGradient{Angle: 180, Stops: stops}, 0)
 }
 
 // frosted reports whether the settings ask for the frosted glass skin.
@@ -209,7 +220,7 @@ func (a *notebookApp) shellFill() s.Color {
 }
 
 // sidebarFill is the sidebar's own background: transparent when frosted, where
-// frostedSidebarHaze draws the material's tint, scrim and haze instead.
+// the window backdrop shows the sidebar gradient instead.
 func (a *notebookApp) sidebarFill() s.Color {
 	if a.frosted() {
 		return s.Transparent
@@ -224,22 +235,6 @@ func (a *notebookApp) selectionFill() s.Color {
 		return frostedSand
 	}
 	return selection
-}
-
-// frostedSidebarHaze lays the original's tint, scrim and four-stop haze over
-// the material, in the sidebar's box and behind its rows.
-func (a *notebookApp) frostedSidebarHaze(p *ui.Painter, r ui.Rect) {
-	if !a.frosted() || a.frostedDark() {
-		return
-	}
-	p.Fill(r, frostedTint, 0)
-	p.Fill(r, frostedScrim, 0)
-	p.FillGradient(r, ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
-		{Color: frostedHazeA, At: 0},
-		{Color: frostedHazeB, At: .36},
-		{Color: frostedHazeC, At: .74},
-		{Color: frostedHazeD, At: 1},
-	}}, 0)
 }
 
 // applySkin gives the window the look the skin asks for: Paper is opaque paper
