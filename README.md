@@ -74,6 +74,12 @@ go tool mygo build
 
 构建产物位于 `build/darwin-arm64/`：`雅记.app` 与 `yaji-native-0.1.0-arm64.dmg`。应用标识为 `com.zhuozhirong.yaji.native`，与正式版 `com.zhuozhirong.yaji` 数据独立。本地构建使用 ad hoc 签名，未做 Developer ID 签名与 Apple 公证。
 
+### GitHub Actions
+
+推送到 `main` 或手动触发 `Actions → Build macOS App` 时，GitHub 会在 Apple Silicon runner（`macos-15`）上运行 `go vet`、测试，并用 `go tool mygo build` 构建应用与 DMG；产物在该次运行的 **Artifacts → `yaji-macos-arm64`** 中下载（DMG 与应用 zip）。
+
+推送 `v*` 标签（例如 `git tag v0.1.0 && git push origin v0.1.0`）会额外创建一个 GitHub Release，并附上 DMG 与 zip。
+
 ## 项目结构
 
 ```text
