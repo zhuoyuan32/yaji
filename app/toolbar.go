@@ -199,7 +199,7 @@ func (a *notebookApp) leadingOf(normal float32) float32 {
 // the right.
 func (a *notebookApp) editorHeader(n *editorSession) {
 	left := a.leadingOf(25)
-	ui.Row().Label(tr("编辑区头部")).DragWindow().Style(s.Height(chromeHeight), s.NoShrink(true), s.Gap(6), s.Background(white), s.Padding(12, 18, 8, left)).Children(func() {
+	ui.Row().Label(tr("编辑区头部")).DragWindow().Style(s.Height(chromeHeight), s.NoShrink(true), s.Gap(6), s.Background(func() s.Color { return a.pageFill() }), s.Padding(12, 18, 8, left)).Children(func() {
 		ui.TextInput(a.title).OnSubmit(a.rename).Label(tr("笔记名称")).Tooltip(tr("编辑标题后按回车重命名")).Ref(&a.titleInput).Style(
 			s.Grow(1), s.MinWidth(0), s.FontSize(20), s.FontWeight(s.Bold),
 			s.Background(s.Transparent), s.BorderWidth(0), s.Radius(0), s.Padding(0),
@@ -280,7 +280,7 @@ func iconButtonActive(icon, label string, active bool, fn func()) ui.Element {
 // field empty, the three text commands grayed out.
 func (a *notebookApp) editorHeaderEmpty() {
 	left := a.leadingOf(25)
-	ui.Row().Label(tr("编辑区头部")).DragWindow().Style(s.Height(chromeHeight), s.NoShrink(true), s.Gap(8), s.Background(white), s.Padding(12, 18, 8, left)).Children(func() {
+	ui.Row().Label(tr("编辑区头部")).DragWindow().Style(s.Height(chromeHeight), s.NoShrink(true), s.Gap(8), s.Background(func() s.Color { return a.pageFill() }), s.Padding(12, 18, 8, left)).Children(func() {
 		ui.TextInput(a.title).Label(tr("笔记名称")).Ref(&a.titleInput).Style(
 			s.Grow(1), s.MinWidth(0), s.FontSize(20), s.FontWeight(s.Bold),
 			s.Background(s.Transparent), s.BorderWidth(0), s.Radius(0), s.Padding(0),
@@ -303,7 +303,7 @@ func (a *notebookApp) editorHeaderEmpty() {
 // folder the cards show.
 func (a *notebookApp) galleryHeader() {
 	left := a.leadingOf(21)
-	ui.Row().Label("笔记墙头部").DragWindow().Style(s.Height(chromeHeight), s.NoShrink(true), s.Gap(8), s.Background(white), s.Padding(12, 18, 8, left)).Children(func() {
+	ui.Row().Label("笔记墙头部").DragWindow().Style(s.Height(chromeHeight), s.NoShrink(true), s.Gap(8), s.Background(func() s.Color { return a.pageFill() }), s.Padding(12, 18, 8, left)).Children(func() {
 		ui.Text(func() string {
 			f := a.folder.Get()
 			if f == "*" {
