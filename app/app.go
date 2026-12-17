@@ -888,6 +888,11 @@ func (a *notebookApp) view() {
 				a.columns()
 			})
 		})
+		// A hairline just inside the window's rounded edge, over the columns
+		// but out of the pointer's way.
+		ui.Box().Label("窗口边框").PassThrough(true).Style(
+			s.Position(s.Absolute), s.Left(0), s.Top(0), s.Right(0), s.Bottom(0),
+		).Draw(a.windowBorder)
 	})
 	// The original has no status bar; what the app has to say appears for a
 	// moment at the bottom of the window and goes.

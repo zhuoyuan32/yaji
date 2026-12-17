@@ -132,20 +132,39 @@ var (
 	findFieldBg = s.LightDark(s.Hex("#EFEEE9"), s.Hex("#FFFFFF").Alpha(.07))
 )
 
-// The frosted skin's numbers, from the original's Theme.swift: the page it
-// shows behind the columns, the sidebar's tint and scrim, and the four stops of
-// its haze (locations 0, 0.36, 0.74, 1).
+// The frosted skin's numbers: in light the original's Theme.swift values, in
+// dark a neutral charcoal stack (near-black page, a slightly lighter sidebar
+// and a mid-grey selection) rather than the blue/pink haze.
 var (
-	frostedPage  = s.LightDark(s.Hex("#FAFBFD"), s.Hex("#101012"))
-	frostedTint  = s.LightDark(s.Hex("#D8DBE1").Alpha(.18), s.Hex("#25272D").Alpha(.22))
-	frostedScrim = s.LightDark(s.Hex("#000000").Alpha(0), s.Hex("#020207").Alpha(.49))
-	frostedHazeA = s.LightDark(s.Hex("#AFB8D1").Alpha(.32), s.Hex("#151B27").Alpha(.50))
-	frostedHazeB = s.LightDark(s.Hex("#BBBBC0").Alpha(.22), s.Hex("#272225").Alpha(.16))
-	frostedHazeC = s.LightDark(s.Hex("#A88A94").Alpha(.30), s.Hex("#311E1E").Alpha(.30))
-	frostedHazeD = s.LightDark(s.Hex("#6B7590").Alpha(.38), s.Hex("#0D131D").Alpha(.47))
-	// frostedSand is the frosted skin's selection plate (sidebarSelectionBackgroundColor).
-	frostedSand = s.LightDark(s.Hex("#8993A4").Alpha(.20), s.Hex("#AAB3C2").Alpha(.14))
+	frostedPage  = s.LightDark(s.Hex("#FAFBFD"), s.Hex("#141416"))
+	frostedTint  = s.LightDark(s.Hex("#D8DBE1").Alpha(.18), s.Hex("#FFFFFF").Alpha(.04))
+	frostedScrim = s.LightDark(s.Hex("#000000").Alpha(0), s.Hex("#161619").Alpha(.86))
+	frostedHazeA = s.LightDark(s.Hex("#AFB8D1").Alpha(.32), s.Hex("#2E2F34").Alpha(.28))
+	frostedHazeB = s.LightDark(s.Hex("#BBBBC0").Alpha(.22), s.Hex("#24252A").Alpha(.14))
+	frostedHazeC = s.LightDark(s.Hex("#A88A94").Alpha(.30), s.Hex("#1F2024").Alpha(.10))
+	frostedHazeD = s.LightDark(s.Hex("#6B7590").Alpha(.38), s.Hex("#141416").Alpha(.22))
+	// frostedSand is the frosted skin's selection plate: light is
+	// sidebarSelectionBackgroundColor, dark a neutral translucent grey.
+	frostedSand = s.LightDark(s.Hex("#8993A4").Alpha(.20), s.Hex("#FFFFFF").Alpha(.08))
 )
+
+// windowRim is the hairline around the window's content, drawn just inside the
+// native rounded corners in both skins.
+var windowRim = s.LightDark(s.Hex("#000000").Alpha(.10), s.Hex("#FFFFFF").Alpha(.22))
+
+// windowBorder strokes the rounded window edge. The radius follows the one the
+// window has now, so the line sits on the native corners and disappears in full
+// screen, where the corners are square.
+func (a *notebookApp) windowBorder(p *ui.Painter, r ui.Rect) {
+	if a.win == nil {
+		return
+	}
+	radius := float32(a.win.CornerRadius())
+	if radius <= 0 {
+		return
+	}
+	p.Border(r, windowRim, 1, radius)
+}
 
 // frosted reports whether the settings ask for the frosted glass skin.
 func (a *notebookApp) frosted() bool { return a.workspace.skin.Get() == "磨砂" }
