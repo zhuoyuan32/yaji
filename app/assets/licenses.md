@@ -1,6 +1,6 @@
 # 开源许可
 
-雅记 的预览页与演示页沿用妙言（MiaoYan）的页面资源（`web/miaoyan`），
+雅记的预览页与演示页沿用妙言（MiaoYan）的页面资源（`app/web/miaoyan`），
 下面列出的开源软件与字体随它们一起分发。谢谢每一位把这些工作公开出来的人：
 每条给出出处、版权与许可，完整的许可原文在后面。
 
@@ -28,7 +28,7 @@ www.plantuml.com 载入图片。其余图表、公式与幻灯片都在本机渲
 
 ## 预览与演示页
 
-These files ship in `web/miaoyan`, the page 雅记 uses for the preview, the
+These files ship in `app/web/miaoyan`, the page 雅记 uses for the preview, the
 presentation mode and the slides and HTML, PDF and image export.
 
 ### KaTeX 0.16.47

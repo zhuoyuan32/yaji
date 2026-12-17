@@ -3,8 +3,9 @@
   "slug": "yaji-native",
   "identifier": "com.zhuozhirong.yaji.native",
   "version": "0.1.0",
+  "main": "./app",
   "out": "build",
   "macos": {
-    "icon": "resources/app.icns"
+    "icon": "app/resources/app.icns"
   }
 }

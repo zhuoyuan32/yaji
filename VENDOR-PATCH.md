@@ -190,7 +190,7 @@
 - `markdown/spans.go`：`parser.Highlight` → 段落 span 的 `mark`，用 `Theme.Mark` 做底色（原生预览也高亮）。
 
 应用侧两处：`markdown_page.go` 的行内生成器加一条 `==…==` → `<mark>`（单引号等号仍是文字），
-`web/miaoyan/css/base.css` 加一条 `mark` 的底色规则（原版只在 `.heti mark` 下给底色，阅读页的正文
+`app/web/miaoyan/css/base.css` 加一条 `mark` 的底色规则（原版只在 `.heti mark` 下给底色，阅读页的正文
 不一定带 `heti` 类）。
 
 实测：所见即所得里 `此女子==巧笑如花==` 是浅黄底；把同一段交给 `markdownPage` 生成的阅读页 HTML，
