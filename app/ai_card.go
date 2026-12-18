@@ -239,7 +239,7 @@ func (a *notebookApp) aiClose() {
 // buttons the original's panel offers.
 func (a *notebookApp) aiResultCard() {
 	ui.Column().Style(s.Width(s.Fill), s.Gap(8), s.Padding(10, 12), s.Radius(10),
-		s.BorderWidth(1), s.BorderColor(settingsRuleColor), s.Background(panelFill)).Children(func() {
+		s.BorderWidth(1), s.BorderColor(chatPaneEdge), s.Background(chatPaneFill)).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Gap(10), s.Align(s.Center)).Children(func() {
 			ui.Text(func() string { return tr(a.aiTitle.Get()) }).Label(tr("AI 动作")).Style(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(settingsTitleInk))
 			ui.Text(func() string { return trStatus(a.aiNote.Get()) }).Label(tr("AI 状态")).Style(s.FontSize(12), s.TextColor(settingsNoteColor), s.Grow(1), s.MaxLines(2))

@@ -144,6 +144,12 @@ var (
 	// frostedSand is the frosted skin's selection plate: light is
 	// sidebarSelectionBackgroundColor, dark a neutral translucent grey.
 	frostedSand = s.LightDark(s.Hex("#8993A4").Alpha(.20), s.Hex("#FFFFFF").Alpha(.07))
+	// chatPaneFill is the floating AI pane's own surface: white over the light
+	// frosted page, a slightly raised charcoal over the dark one.
+	chatPaneFill = s.LightDark(s.Hex("#FFFFFF"), s.Hex("#1A1B1E"))
+	// chatPaneEdge and chatPaneShadow outline and lift the floating AI pane.
+	chatPaneEdge   = s.LightDark(s.Hex("#000000").Alpha(.10), s.Hex("#FFFFFF").Alpha(.12))
+	chatPaneShadow = s.LightDark(s.Hex("#000000").Alpha(.14), s.Hex("#000000").Alpha(.40))
 )
 
 // frostedLightStops is the light frosted sidebar's vertical gradient: cool

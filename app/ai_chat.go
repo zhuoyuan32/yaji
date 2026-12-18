@@ -305,17 +305,20 @@ func (a *notebookApp) sendAIChat() {
 func (a *notebookApp) aiChatPill() ui.Element {
 	return ui.Button("AI").OnClick(a.toggleAIChat).Tooltip(tr("问问这篇笔记")).Style(
 		s.MinWidth(34), s.MinHeight(24), s.Radius(12), s.Padding(2, 10), s.FontSize(12), s.NoShrink(true),
-		s.Background(white), s.BorderWidth(1), s.BorderColor(green), s.TextColor(green),
+		s.Background(func() s.Color { return a.pageFill() }), s.BorderWidth(1), s.BorderColor(green), s.TextColor(green),
 		s.When(func() bool { return a.aiChatOpen.Peek() }, s.Background(green), s.TextColor(white)),
 	)
 }
 
-// aiChatPane is the 360pt column that covers the note's right edge without
-// moving it, as the original's pane does.
+// aiChatPane is the 360pt floating panel over the note's right edge: inset
+// from the editor's edges with its own rounded corners, border and shadow, so
+// it reads as a card over the page in either skin.
 func (a *notebookApp) aiChatPane() {
 	ui.Column().Label(tr("AI 问答面板")).Style(
-		s.Position(s.Absolute), s.Top(0), s.Bottom(0), s.Right(0), s.Width(aiChatWidth), s.ZIndex(10),
-		s.Background(white), s.BorderWidth(0, 0, 0, 1), s.BorderColor(lineColor),
+		s.Position(s.Absolute), s.Top(8), s.Bottom(8), s.Right(8), s.Width(aiChatWidth), s.ZIndex(10),
+		s.Background(chatPaneFill), s.Radius(10), s.Overflow(s.Clip),
+		s.BorderWidth(1), s.BorderColor(chatPaneEdge),
+		s.Shadow(s.BoxShadow{Y: 6, Blur: 24, Color: chatPaneShadow}),
 	).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Height(44), s.NoShrink(true), s.Gap(8), s.Align(s.Center), s.Padding(0, 12)).Children(func() {
 			ui.Text(tr(aiChatPaneTitle)).Style(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(ink))
@@ -341,7 +344,7 @@ func (a *notebookApp) aiChatPane() {
 		ui.Column().Style(s.Width(s.Fill), s.Gap(6), s.Padding(10, 12)).Children(func() {
 			ui.TextInput(a.aiChatDraft).OnSubmit(a.sendAIChat).Placeholder(tr("问这篇笔记…")).Label(tr("AI 输入")).Disabled(a.aiChatBusy).Style(
 				s.Width(s.Fill), s.Height(30), s.Radius(7), s.Padding(5, 10), s.FontSize(13),
-				s.BorderWidth(1), s.BorderColor(lineColor), s.Background(white))
+				s.BorderWidth(1), s.BorderColor(lineColor), s.Background(settingsFillLight))
 			ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
 				ui.Text(func() string { return trStatus(a.aiChatNote.Get()) }).Label(tr("AI 状态")).Style(s.FontSize(11), s.TextColor(settingsNoteColor), s.Grow(1), s.MaxLines(2))
 				settingsPill(tr("发送"), a.sendAIChat)
