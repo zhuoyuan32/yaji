@@ -124,28 +124,30 @@ func splitPreviewBlocks(body string) []previewBlock {
 		}
 		// A picture inside a line of text is drawn where it stands: the text
 		// before it, the picture, then the text after it, which goes on with
-		// the lines below.
-		if matches := previewInlineRef.FindAllStringSubmatchIndex(line, -1); len(matches) > 0 {
-			flush()
-			cursor := 0
-			for _, m := range matches {
-				if before := strings.TrimSpace(line[cursor:m[0]]); before != "" {
-					blocks = append(blocks, previewBlock{text: before, line: number})
+		// the lines below. Both Markdown image refs and raw <img> tags count;
+		// a list item, quote or table row is left as written so its structure
+		// is not broken apart by the split.
+		if !structuredPreviewLine(line) {
+			if parts := splitInlineImages(line); len(parts) > 0 {
+				flush()
+				for i, part := range parts {
+					// The text after the last image continues with the lines
+					// below instead of standing as a paragraph of its own.
+					if i == len(parts)-1 && part.ref == "" {
+						run = append(run, part.text)
+						if runLine == 0 {
+							runLine = number
+						}
+						continue
+					}
+					if part.ref == "" && strings.TrimSpace(part.text) == "" {
+						continue
+					}
+					part.line = number
+					blocks = append(blocks, part)
 				}
-				blocks = append(blocks, previewBlock{
-					ref:  strings.TrimSpace(line[m[4]:m[5]]),
-					alt:  line[m[2]:m[3]],
-					line: number,
-				})
-				cursor = m[1]
+				continue
 			}
-			if after := strings.TrimSpace(line[cursor:]); after != "" {
-				run = append(run, after)
-				if runLine == 0 {
-					runLine = number
-				}
-			}
-			continue
 		}
 		if runLine == 0 && strings.TrimSpace(line) != "" {
 			runLine = number
@@ -154,6 +156,80 @@ func splitPreviewBlocks(body string) []previewBlock {
 	}
 	flush()
 	return blocks
+}
+
+// structuredPreviewLine reports whether a line is a list item, a quote or a
+// table row: those keep their Markdown whole instead of being cut at an
+// inline image.
+func structuredPreviewLine(line string) bool {
+	trimmed := strings.TrimSpace(line)
+	if trimmed == "" {
+		return false
+	}
+	if strings.HasPrefix(trimmed, "|") || strings.HasPrefix(trimmed, ">") {
+		return true
+	}
+	if strings.HasPrefix(trimmed, "- ") || strings.HasPrefix(trimmed, "* ") || strings.HasPrefix(trimmed, "+ ") {
+		return true
+	}
+	i := 0
+	for i < len(trimmed) && trimmed[i] >= '0' && trimmed[i] <= '9' {
+		i++
+	}
+	return i > 0 && i < len(trimmed) && (trimmed[i] == '.' || trimmed[i] == ')') && i+1 < len(trimmed) && trimmed[i+1] == ' '
+}
+
+// splitInlineImages cuts a line at its inline images, Markdown refs and raw
+// <img> tags alike, in the order they stand. A text piece is a paragraph of
+// its own; an image piece carries its ref, alt and asked width.
+func splitInlineImages(line string) []previewBlock {
+	type match struct {
+		start, end int
+		block      previewBlock
+	}
+	var matches []match
+	for _, m := range previewInlineRef.FindAllStringSubmatchIndex(line, -1) {
+		matches = append(matches, match{start: m[0], end: m[1], block: previewBlock{
+			ref: strings.TrimSpace(line[m[4]:m[5]]), alt: line[m[2]:m[3]],
+		}})
+	}
+	for _, loc := range htmlImageTag.FindAllStringIndex(line, -1) {
+		tag := line[loc[0]:loc[1]]
+		var b previewBlock
+		if m := htmlAttrSrc.FindStringSubmatch(tag); m != nil {
+			b.ref = strings.TrimSpace(m[1])
+		}
+		if m := htmlAttrAlt.FindStringSubmatch(tag); m != nil {
+			b.alt = strings.TrimSpace(m[1])
+		}
+		if m := htmlAttrWidth.FindStringSubmatch(tag); m != nil {
+			b.width = atoiOr0(strings.TrimSuffix(strings.TrimSpace(m[1]), "px"))
+		}
+		if b.ref != "" {
+			matches = append(matches, match{start: loc[0], end: loc[1], block: b})
+		}
+	}
+	if len(matches) == 0 {
+		return nil
+	}
+	for i := 1; i < len(matches); i++ {
+		for j := i; j > 0 && matches[j].start < matches[j-1].start; j-- {
+			matches[j], matches[j-1] = matches[j-1], matches[j]
+		}
+	}
+	var parts []previewBlock
+	cursor := 0
+	for _, m := range matches {
+		if before := strings.TrimSpace(line[cursor:m.start]); before != "" {
+			parts = append(parts, previewBlock{text: before})
+		}
+		parts = append(parts, m.block)
+		cursor = m.end
+	}
+	if after := strings.TrimSpace(line[cursor:]); after != "" {
+		parts = append(parts, previewBlock{text: after})
+	}
+	return parts
 }
 
 // previewImage is a decoded image kept between frames.

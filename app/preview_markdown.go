@@ -34,11 +34,19 @@ func (a *notebookApp) markdownOptions(notePath, face string, size float32, p pre
 	if lineHeight <= 0 {
 		lineHeight = 1.3
 	}
+	theme := &markdown.Theme{
+		Font: face, CodeFont: code, FontSize: size, LineHeight: lineHeight,
+		Text: bodyInk, Muted: markerInk, Link: linkInk, Strong: goldInk,
+		Code: goldInk, QuoteBar: quoteBarInk, QuoteText: inkQuiet,
+		Mark: markFill, Checkbox: green,
+	}
+	// Headings carry the editor's title purple, as textTheme gives the
+	// richtext editor, so the preview and the export read alike.
+	for i := range theme.Headings {
+		theme.Headings[i].Color = titleInk
+	}
 	return &markdown.Options{
-		Theme: &markdown.Theme{
-			Font: face, CodeFont: code, FontSize: size, LineHeight: lineHeight,
-			Text: bodyInk, Muted: settingsNoteColor, Link: linkInk, Strong: goldInk,
-		},
+		Theme: theme,
 		// GitHub's Markdown and math, single dollars too: $x^2$ is a formula,
 		// $5 and $6 stay money (ExtDollarMath's own guard).
 		Extensions: parser.Default | parser.ExtDollarMath,

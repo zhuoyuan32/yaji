@@ -42,3 +42,22 @@ func TestInlineImagesKeepTheirPlaces(t *testing.T) {
 		t.Fatalf("text = %+v", pair)
 	}
 }
+
+// A raw <img> tag in a line is cut out too, and carries the width it asks for;
+// a list item, quote or table row keeps its Markdown whole.
+func TestInlineHTMLImageAndStructuredLines(t *testing.T) {
+	blocks := splitPreviewBlocks("前 <img src=\"i/a.png\" alt=\"图\" width=\"120\"> 后")
+	if len(blocks) != 3 {
+		t.Fatalf("blocks = %d: %+v", len(blocks), blocks)
+	}
+	if blocks[1].ref != "i/a.png" || blocks[1].alt != "图" || blocks[1].width != 120 {
+		t.Fatalf("picture = %+v", blocks[1])
+	}
+	if blocks[0].text != "前" || blocks[2].text != "后" {
+		t.Fatalf("text = %+v", blocks)
+	}
+	item := splitPreviewBlocks("- 一 ![](i/a.png) 二")
+	if len(item) != 1 || !strings.Contains(item[0].text, "![](i/a.png)") {
+		t.Fatalf("list item = %+v", item)
+	}
+}
