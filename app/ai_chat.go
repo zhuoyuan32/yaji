@@ -692,12 +692,19 @@ func (a *notebookApp) aiPaneChrome(p *ui.Painter, r ui.Rect) {
 // outside the note window's corner arc. It is nil when the panel starts where
 // the arc does.
 func aiPaneCornerSliver(r ui.Rect, top bool) *ui.Path {
+	// The sliver reaches a point past the window's corner arc, into the note
+	// window's own backdrop, and a point into the panel: the two anti-aliased
+	// edges of the arc would otherwise meet exactly, leaving a hairline of the
+	// desktop showing along it.
+	const overlap = 1
 	cx := float32(aiPaneOverlap - aiPaneCorner)
-	dx := r.X - cx
+	radius := float32(aiPaneCorner - overlap)
+	x1 := r.X + overlap
+	dx := x1 - cx
 	if dx < 0 {
 		dx = 0
 	}
-	if dx >= aiPaneCorner {
+	if dx >= radius {
 		return nil
 	}
 	cy := r.Y + aiPaneCorner
@@ -706,17 +713,18 @@ func aiPaneCornerSliver(r ui.Rect, top bool) *ui.Path {
 		cy = r.Y + r.H - aiPaneCorner
 		edge = 1
 	}
-	h := float32(math.Sqrt(float64(aiPaneCorner*aiPaneCorner - dx*dx)))
+	h := float32(math.Sqrt(float64(radius*radius - dx*dx)))
 	var path ui.Path
-	path.MoveTo(cx, cy+edge*aiPaneCorner)
-	path.LineTo(r.X, cy+edge*aiPaneCorner)
-	path.LineTo(r.X, cy+edge*h)
+	path.MoveTo(cx, cy+edge*radius)
+	path.LineTo(cx, cy+edge*aiPaneCorner)
+	path.LineTo(x1, cy+edge*aiPaneCorner)
+	path.LineTo(x1, cy+edge*h)
 	from := math.Atan2(float64(edge*h), float64(dx))
 	to := math.Pi / 2 * float64(edge)
 	const steps = 8
 	for i := 1; i <= steps; i++ {
 		ang := from + (to-from)*float64(i)/steps
-		path.LineTo(cx+aiPaneCorner*float32(math.Cos(ang)), cy+aiPaneCorner*float32(math.Sin(ang)))
+		path.LineTo(cx+radius*float32(math.Cos(ang)), cy+radius*float32(math.Sin(ang)))
 	}
 	path.Close()
 	return &path
