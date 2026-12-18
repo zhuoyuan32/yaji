@@ -144,11 +144,10 @@ var (
 	// frostedSand is the frosted skin's selection plate: light is
 	// sidebarSelectionBackgroundColor, dark a neutral translucent grey.
 	frostedSand = s.LightDark(s.Hex("#8993A4").Alpha(.20), s.Hex("#FFFFFF").Alpha(.07))
-	// The AI chat pane follows the original: in the frosted skin it takes the
-	// sidebar's fallback surface and a vertical gradient hairline on its left
-	// edge; in the paper skin it is the page itself.
-	aiPaneFill      = s.LightDark(s.Hex("#D8DBE1"), s.Hex("#28282B"))
-	aiPaneCardFill  = s.LightDark(s.Hex("#FFFFFF"), s.Hex("#36383F"))
+	// The AI chat pane is a panel of the same frosted skin, so it takes the
+	// skin's page fill (called on its own window) and a hairline on its left
+	// edge; its input box is the raised surface the further fields use.
+	aiPaneCardFill  = s.LightDark(s.Hex("#FFFFFF"), s.Hex("#FFFFFF").Alpha(.07))
 	aiPaneCardPaper = s.LightDark(s.Hex("#FFFFFF"), s.Hex("#2B2A26"))
 	aiPaneHairline  = s.LightDark(s.Hex("#26303F").Alpha(.08), s.Hex("#E4E8F0").Alpha(.08))
 	aiChipFill      = s.LightDark(s.Hex("#141413").Alpha(.07), s.Hex("#FFFFFF").Alpha(.09))
