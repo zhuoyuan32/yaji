@@ -146,9 +146,10 @@ type notebookApp struct {
 	// aiPaneWidth is the pane's panel width when its divider was dragged; 0 is
 	// the default of aiChatWidth.
 	aiPaneWidth int
-	// The presses dragging the pane by its header or by its divider.
+	// The presses dragging the pane by its header, its divider or its edge.
 	aiHeaderDrag  aiPaneHeaderPress
 	aiDividerDrag aiDividerDrag
+	aiEdgeDrag    aiEdgeDrag
 	// settingsWin is the original's separate, fixed-size Preferences window;
 	// it is created on first use and hidden rather than destroyed on close.
 	settingsWin     *mygo.Window

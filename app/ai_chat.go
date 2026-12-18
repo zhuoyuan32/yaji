@@ -34,6 +34,12 @@ const (
 	// between the two windows has to be a straight line, so the pane's window
 	// covers them and carries the note window's own panel on.
 	aiPaneOverlap = 20
+	// aiPaneInsetLeft is where the pane's panel begins inside its window: the
+	// window's first fifteen points stand over the note window only to cover
+	// the corners the system rounds on it, so the panel starts five points
+	// inside the note window — the note's own card keeps its right corners, and
+	// the gap between that card and the pane's card falls there.
+	aiPaneInsetLeft = 15
 	// aiPaneCorner is the radius of the pane's right corners: the note window's
 	// own corners, and the frosted skin's card radius inside them.
 	aiPaneCorner float32 = 16
@@ -286,7 +292,7 @@ func (a *notebookApp) destroyAIChatWindow() {
 // over it.
 func (a *notebookApp) aiChatWindowFrame() (x, y, width, height int) {
 	panel := a.aiPanePanelWidth()
-	width, height = panel+aiPaneOverlap+aiPaneFrame, 800+2*aiPaneFrame
+	width, height = panel+aiPaneInsetLeft+aiPaneFrame, 800+2*aiPaneFrame
 	main := a.win
 	if main == nil || main.IsDestroyed() {
 		return 0, 0, width, height
@@ -306,7 +312,7 @@ func (a *notebookApp) aiChatWindowFrame() (x, y, width, height int) {
 			y = wa.Y + wa.Height + aiPaneFrame - height
 		}
 	}
-	width = panel + aiPaneOverlap + aiPaneFrame
+	width = panel + aiPaneInsetLeft + aiPaneFrame
 	return x, y, width, height
 }
 
@@ -353,8 +359,8 @@ func (a *notebookApp) setPaneInputRegion() {
 	}
 	_, _, width, height := a.aiChatWindowFrame()
 	w.SetInputRegion([]mygo.Rectangle{{
-		X: 0, Y: aiPaneFrame,
-		Width: width - aiPaneFrame, Height: height - 2*aiPaneFrame,
+		X: aiPaneInsetLeft, Y: aiPaneFrame,
+		Width: width - aiPaneInsetLeft - aiPaneFrame, Height: height - 2*aiPaneFrame,
 	}})
 }
 
@@ -633,7 +639,7 @@ func (a *notebookApp) aiPaneBackdrop(p *ui.Painter, r ui.Rect) {
 // the close dark edge along the border. It is clipped to the note window's
 // right edge, where the note window casts its own shadow already.
 func (a *notebookApp) aiPaneShadow(p *ui.Painter, r ui.Rect) {
-	cut := r.X + aiPaneOverlap
+	cut := r.X
 	var side ui.Path
 	side.MoveTo(cut, r.Y-3*aiPaneFrame).
 		LineTo(r.X+r.W+3*aiPaneFrame, r.Y-3*aiPaneFrame).
@@ -742,6 +748,62 @@ func (a *notebookApp) aiDividerHandle() {
 		s.Position(s.Absolute), s.Left(0), s.Top(0), s.Bottom(0), s.Width(aiDividerGrab),
 		s.Cursor(s.CursorResizeColumn),
 	).OnPointer(a.aiDividerPointer)
+}
+
+// aiEdgeDrag is the press dragging the pane's outer edge.
+type aiEdgeDrag struct {
+	active     bool
+	atX        float32
+	panelWidth int
+}
+
+// aiEdgeHandle is the grab strip on the pane's outer edge: dragging it widens or
+// narrows the pane, as dragging the edge of a window does.
+func (a *notebookApp) aiEdgeHandle() {
+	ui.Box().Label(tr("调整 AI 面板宽度")).Style(
+		s.Position(s.Absolute), s.Right(0), s.Top(0), s.Bottom(0), s.Width(aiDividerGrab),
+		s.Cursor(s.CursorResizeColumn),
+	).OnPointer(a.aiEdgePointer)
+}
+
+// aiEdgePointer drags the pane's outer edge: the pane takes or gives width there,
+// up to the display's edge.
+func (a *notebookApp) aiEdgePointer(ev ui.PointerEvent) {
+	note, pane := a.win, a.aiWin
+	if note == nil || pane == nil || note.IsDestroyed() || pane.IsDestroyed() {
+		return
+	}
+	switch ev.Kind {
+	case ui.PointerPress:
+		if ev.Button != 0 {
+			return
+		}
+		a.aiEdgeDrag = aiEdgeDrag{active: true, atX: float32(pane.Bounds().X) + ev.Window.X, panelWidth: a.aiPanePanelWidth()}
+	case ui.PointerMove:
+		d := a.aiEdgeDrag
+		if !d.active {
+			return
+		}
+		dx := int(math.Round(float64(float32(pane.Bounds().X) + ev.Window.X - d.atX)))
+		panel := min(max(d.panelWidth+dx, aiChatMinWidth), aiChatMaxWidth)
+		// The pane's outer edge cannot go past the display's edge.
+		pb := pane.Bounds()
+		if wa, ok := workAreaOf(mygo.Rectangle{X: pb.X + aiPaneInsetLeft, Y: pb.Y + aiPaneFrame, Width: panel, Height: pb.Height}); ok {
+			if room := wa.X + wa.Width - (pb.X + aiPaneInsetLeft); panel > room {
+				panel = max(room, aiChatMinWidth)
+			}
+		}
+		if panel == a.aiPanePanelWidth() {
+			return
+		}
+		a.aiPaneWidth = panel
+		a.placeAIChatWindow()
+	case ui.PointerRelease, ui.PointerCancel:
+		if a.aiEdgeDrag.active {
+			a.aiEdgeDrag.active = false
+			a.saveAIPaneWidth()
+		}
+	}
 }
 
 // aiDividerPointer drags the pane's divider.
@@ -873,7 +935,7 @@ func (a *notebookApp) aiChatWindowView() {
 	ctx.Root().Style(s.Background(s.Transparent))
 	ui.Column().Style(
 		s.Width(s.Fill), s.Height(s.Fill), s.Background(s.Transparent),
-		s.Padding(aiPaneFrame, aiPaneFrame, aiPaneFrame, 0),
+		s.Padding(aiPaneFrame, aiPaneFrame, aiPaneFrame, aiPaneInsetLeft),
 	).Children(func() {
 		// The panel's outline: square on the left, the note window's own
 		// corner radius on the right. It casts the note window's shadow round
@@ -887,6 +949,7 @@ func (a *notebookApp) aiChatWindowView() {
 			).Children(func() {
 				child()
 				a.aiDividerHandle()
+				a.aiEdgeHandle()
 			})
 		}
 		if !a.frosted() {
