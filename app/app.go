@@ -143,6 +143,12 @@ type notebookApp struct {
 	// aiPlaceGen numbers the pending placements of the pane, so that only the
 	// last one after a drag places it (see paneMovedNoteWindow).
 	aiPlaceGen int
+	// aiPaneWidth is the pane's panel width when its divider was dragged; 0 is
+	// the default of aiChatWidth.
+	aiPaneWidth int
+	// The presses dragging the pane by its header or by its divider.
+	aiHeaderDrag  aiPaneHeaderPress
+	aiDividerDrag aiDividerDrag
 	// settingsWin is the original's separate, fixed-size Preferences window;
 	// it is created on first use and hidden rather than destroyed on close.
 	settingsWin     *mygo.Window

@@ -48,8 +48,11 @@ type preferences struct {
 	// its models, with one current pair. Keys never live here.
 	// The widths the two dividers leave, as the original keeps its sidebar and
 	// note list sizes; 0 means "the default".
-	SidebarWidth      int          `json:"sidebarWidth,omitempty"`
-	NoteListWidth     int          `json:"noteListWidth,omitempty"`
+	SidebarWidth  int `json:"sidebarWidth,omitempty"`
+	NoteListWidth int `json:"noteListWidth,omitempty"`
+	// AIPaneWidth is the AI pane's width when its divider was dragged; 0 is the
+	// default of 360.
+	AIPaneWidth       int          `json:"aiPaneWidth,omitempty"`
 	AIEnabled         bool         `json:"aiEnabled,omitempty"`
 	AIGhost           bool         `json:"aiGhost,omitempty"`
 	AIImageModel      string       `json:"aiImageModel,omitempty"`
@@ -617,6 +620,7 @@ func paneWidth(saved int, fallback float32) float32 {
 func (a *notebookApp) loadPaneWidths(p preferences) {
 	a.sidebarW.Set(paneWidth(p.SidebarWidth, sidebarWidth))
 	a.noteListW.Set(paneWidth(p.NoteListWidth, noteListWidth))
+	a.aiPaneWidth = p.AIPaneWidth
 }
 
 // savePaneWidths stores the two divider positions once the user stops dragging.
