@@ -4,6 +4,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"path/filepath"
+	"runtime"
 	"strings"
 )
 
@@ -11,7 +12,9 @@ import (
 // field and the new-note button, then 52pt note rows.
 func (a *notebookApp) noteList() {
 	left := float32(13)
-	if !a.sidebarVisible.Peek() {
+	// With the sidebar hidden, the row stands at the window's left where the
+	// traffic lights are on macOS; Windows and Linux put theirs at the right.
+	if !a.sidebarVisible.Peek() && runtime.GOOS == "darwin" {
 		left = 92
 	}
 	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Gap(0), s.Background(func() s.Color { return a.noteListFill() })).Children(func() {

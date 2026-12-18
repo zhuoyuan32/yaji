@@ -11,6 +11,7 @@ package main
 var settingsWords = map[string][3]string{
 	// key (简体中文): English, 日本語, 繁體中文
 	"设置":   {"Settings", "設定", "設定"},
+	"打开设置": {"Open Settings", "設定を開く", "開啟設定"},
 	"设置分类": {"Settings section", "設定の分類", "設定分類"},
 	"通用":   {"General", "一般", "一般"},
 	"编辑器":  {"Editor", "エディタ", "編輯器"},

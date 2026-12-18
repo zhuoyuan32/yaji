@@ -1,6 +1,6 @@
 {
   "name": "雅记",
-  "slug": "yaji-native",
+  "slug": "yaji",
   "identifier": "com.zhuozhirong.yaji.native",
   "version": "0.2.0",
   "main": "./app",

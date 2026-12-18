@@ -1,6 +1,7 @@
 package main
 
 import (
+	"runtime"
 	"time"
 
 	s "github.com/egoist/mygo/style"
@@ -195,7 +196,22 @@ func (a *notebookApp) leadingOf(normal float32) float32 {
 	if a.workspace.prefs.Peek().NoteList {
 		return normal
 	}
+	// The traffic lights stand at the window's top left on macOS only.
+	if runtime.GOOS != "darwin" {
+		return normal
+	}
 	return 92
+}
+
+// windowControlsRoom is the room the window's own controls take at its top,
+// as the window reports it (ui.Context.TitleBar): the traffic lights at the
+// left on macOS, the caption buttons at the right on Windows and Linux, over
+// the whole title band. It is zero in full screen, where they hide.
+func (a *notebookApp) windowControlsRoom() ui.TitleBar {
+	if a.ctx == nil {
+		return ui.TitleBar{}
+	}
+	return a.ctx.TitleBar().Get()
 }
 
 // editorHeader is the original's 52pt TitleBarView inside the editor column: a
@@ -203,7 +219,15 @@ func (a *notebookApp) leadingOf(normal float32) float32 {
 // the right.
 func (a *notebookApp) editorHeader(n *editorSession) {
 	left := a.leadingOf(25)
-	ui.Row().Label(tr("编辑区头部")).DragWindow().OnHover(func(in bool) { a.headerHover.Set(in) }).Style(s.Height(chromeHeight), s.NoShrink(true), s.Gap(6), s.Background(func() s.Color { return a.pageFill() }), s.Padding(12, 18, 8, left)).Children(func() {
+	ui.Row().Label(tr("编辑区头部")).DragWindow().OnHover(func(in bool) { a.headerHover.Set(in) }).Style(
+		s.Height(chromeHeight), s.NoShrink(true), s.Gap(6),
+		s.Background(func() s.Color { return a.pageFill() }),
+		// On Windows and Linux the window's caption buttons stand at the top
+		// right of the window, over this header: its buttons keep clear of
+		// them, as the sidebar's top band keeps clear of the traffic lights on
+		// macOS. The room is zero on macOS.
+		s.Dynamic(func() s.Attr { return s.Padding(12, 18+a.windowControlsRoom().Right, 8, left) }),
+	).Children(func() {
 		ui.TextInput(a.title).OnSubmit(a.rename).Label(tr("笔记名称")).Tooltip(tr("编辑标题后按回车重命名")).Ref(&a.titleInput).Style(
 			s.Grow(1), s.MinWidth(0), s.FontSize(20), s.FontWeight(s.Bold),
 			s.Background(s.Transparent), s.BorderWidth(0), s.Radius(0), s.Padding(0),
