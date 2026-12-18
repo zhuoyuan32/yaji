@@ -233,7 +233,7 @@ func (a *notebookApp) exportNotePDF() {
 	}
 	name := noteTitleOf(n.path) + "-导出.pdf"
 	a.runIO(func() (func(), error) {
-		img, err := a.renderOnUIThread(n)
+		img, err := a.noteImage(n)
 		if err != nil {
 			return nil, err
 		}
@@ -279,7 +279,7 @@ func (a *notebookApp) slideImage(slide string) (image.Image, error) {
 			a.previewTextWith(slide, "演示正文", previewFontOf(p), size, p)
 		})
 	}
-	img, err := renderOffscreen(view, width, estimateNoteHeight(slide, size, p.LineHeight))
+	img, err := a.renderOffscreen(view, width, estimateNoteHeight(slide, size, p.LineHeight))
 	if err != nil {
 		return nil, err
 	}
@@ -301,24 +301,7 @@ func (a *notebookApp) exportNoteDeckPDF() {
 		slides := noteSlides(n.body())
 		pages := make([]image.Image, 0, len(slides))
 		for _, slide := range slides {
-			var picture image.Image
-			var err error
-			done := make(chan struct{})
-			render := func() {
-				defer func() {
-					if r := recover(); r != nil {
-						err = fmt.Errorf("幻灯片渲染失败：%v", r)
-					}
-					close(done)
-				}()
-				picture, err = a.slideImage(slide)
-			}
-			if a.ctx != nil {
-				a.ctx.Post(render)
-			} else {
-				render()
-			}
-			<-done
+			picture, err := a.slideImage(slide)
 			if err != nil {
 				return nil, err
 			}

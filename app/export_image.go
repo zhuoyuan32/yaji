@@ -2,11 +2,11 @@ package main
 
 import (
 	"bytes"
-	"errors"
 	"fmt"
 	"image"
 	"image/color"
 	"image/png"
+	"time"
 
 	"github.com/egoist/mygo"
 	s "github.com/egoist/mygo/style"
@@ -37,18 +37,67 @@ func (a *notebookApp) noteImage(n *editorSession) (image.Image, error) {
 	}
 	// A page generously taller than the note: the preview lays its text out at
 	// its own height and leaves the rest as paper, which the crop trims.
-	img, err := renderOffscreen(view, width, estimateNoteHeight(n.body(), previewSizeOf(p), p.LineHeight))
+	img, err := a.renderOffscreen(view, width, estimateNoteHeight(n.body(), previewSizeOf(p), p.LineHeight))
 	if err != nil {
 		return nil, err
 	}
 	return cropToInk(img), nil
 }
 
+// renderTurns is how many turns of the window's loop an offscreen render
+// takes: the first lets the loop run what the view queued as it mounted, the
+// rest let what that made — its blocks, a picture that arrived — paint.
+const renderTurns = 4
+
+// renderPause is how long each turn is given: the loop flushes what a turn
+// queued as it ends, and the frame after it paints the result.
+const renderPause = 25 * time.Millisecond
+
 // renderOffscreen paints view into a page of width×height and returns it.
-func renderOffscreen(view func(), width, height float32) (*image.RGBA, error) {
-	tester := ui.NewTester(view, width, height)
-	tester.Frame()
-	return tester.Image(), nil
+//
+// A Markdown view makes its blocks in a watch the engine runs once the turn
+// that queued it has ended. Rendered in the app, the frames therefore run one
+// to a turn of the window's loop, with the loop free in between: frames run
+// back to back in one turn would take the picture before the watch had made
+// anything, and the page would hold only what the view drew directly — a
+// picture block — with none of its text. Off any window, as in the tests, the
+// frames run in place.
+func (a *notebookApp) renderOffscreen(view func(), width, height float32) (*image.RGBA, error) {
+	if a.ctx == nil || a.win == nil {
+		tester := ui.NewTester(view, width, height)
+		tester.Frame()
+		ui.Flush()
+		tester.Frame()
+		return tester.Image(), nil
+	}
+	var (
+		tester *ui.Tester
+		err    error
+	)
+	// onUI runs fn on the UI thread, the only place views may be made, and
+	// turns a panic there into an error: a crash would cost the user their
+	// window.
+	onUI := func(fn func()) {
+		done := make(chan struct{})
+		a.ctx.Post(func() {
+			defer func() {
+				if r := recover(); r != nil {
+					err = fmt.Errorf("导出渲染失败：%v", r)
+				}
+				close(done)
+			}()
+			fn()
+		})
+		<-done
+	}
+	onUI(func() { tester = ui.NewTester(view, width, height) })
+	for i := 0; i < renderTurns && err == nil; i++ {
+		time.Sleep(renderPause)
+		onUI(func() { tester.Frame() })
+	}
+	var img *image.RGBA
+	onUI(func() { img = tester.Image() })
+	return img, err
 }
 
 // estimateNoteHeight guesses the page a body needs, generously: one line per
@@ -142,7 +191,7 @@ func (a *notebookApp) exportNoteImage() {
 	}
 	name := noteTitleOf(n.path) + "-导出.png"
 	a.runIO(func() (func(), error) {
-		img, err := a.renderOnUIThread(n)
+		img, err := a.noteImage(n)
 		if err != nil {
 			return nil, err
 		}
@@ -163,31 +212,4 @@ func (a *notebookApp) exportNoteImage() {
 		}
 		return func() { a.status.Set("已导出：" + path) }, nil
 	})
-}
-
-// renderOnUIThread renders the note where a view may be built: the renderer
-// makes elements, which only the UI thread can do. A panic inside it is turned
-// into an error, since a crash here would cost the user their window.
-func (a *notebookApp) renderOnUIThread(n *editorSession) (img image.Image, err error) {
-	type answer struct {
-		img image.Image
-		err error
-	}
-	done := make(chan answer, 1)
-	render := func() {
-		defer func() {
-			if r := recover(); r != nil {
-				done <- answer{err: errors.New("导出渲染失败：" + fmt.Sprint(r))}
-			}
-		}()
-		picture, renderErr := a.noteImage(n)
-		done <- answer{img: picture, err: renderErr}
-	}
-	if a.ctx == nil {
-		render()
-	} else {
-		a.ctx.Post(render)
-	}
-	got := <-done
-	return got.img, got.err
 }
