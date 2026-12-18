@@ -652,6 +652,76 @@ func (a *notebookApp) aiPaneShadow(p *ui.Painter, r ui.Rect) {
 	})
 }
 
+// aiPaneChrome draws what the pane's window shows outside its panel before the
+// panel itself: the shadow it casts, and the two slivers the note window's own
+// rounded corners cut away at the seam. The window system rounds a window's
+// corners by aiPaneCorner points, and the note window's right ones are cut just
+// where the pane's backdrop ends, so the desktop would show through a crescent
+// between the note's card and the pane's. The pane paints its backdrop — the
+// skin's gradient, or the page — in those slivers, with the note window's rim
+// along the top and bottom, so the seam has no gap and the note's card keeps
+// its rounded corner whole.
+func (a *notebookApp) aiPaneChrome(p *ui.Painter, r ui.Rect) {
+	a.aiPaneShadow(p, r)
+	rim := s.RGBA(255, 255, 255, 0.08)
+	for _, top := range []bool{true, false} {
+		sliver := aiPaneCornerSliver(r, top)
+		if sliver == nil {
+			continue
+		}
+		p.ClipPath(sliver, func() {
+			// The backdrop is painted over the panel; the sliver lies just left
+			// of it, so the backdrop is asked for over a rect that holds both.
+			under := ui.Rect{X: 0, Y: r.Y, W: r.W + r.X, H: r.H}
+			if a.frosted() {
+				a.drawShellBackdrop(p, under)
+			} else {
+				p.Fill(under, a.pageFill(), 0)
+			}
+			line := ui.Rect{X: r.X - float32(aiPaneInsetLeft), Y: r.Y + r.H - 1, W: float32(aiPaneInsetLeft), H: 1}
+			if top {
+				line.Y = r.Y
+			}
+			p.Fill(line, rim, 0)
+		})
+	}
+}
+
+// aiPaneCornerSliver is the crescent the note window's own rounded corner cuts
+// away at the seam: the part of the pane's window left of its panel that lies
+// outside the note window's corner arc. It is nil when the panel starts where
+// the arc does.
+func aiPaneCornerSliver(r ui.Rect, top bool) *ui.Path {
+	cx := float32(aiPaneOverlap - aiPaneCorner)
+	dx := r.X - cx
+	if dx < 0 {
+		dx = 0
+	}
+	if dx >= aiPaneCorner {
+		return nil
+	}
+	cy := r.Y + aiPaneCorner
+	edge := float32(-1)
+	if !top {
+		cy = r.Y + r.H - aiPaneCorner
+		edge = 1
+	}
+	h := float32(math.Sqrt(float64(aiPaneCorner*aiPaneCorner - dx*dx)))
+	var path ui.Path
+	path.MoveTo(cx, cy+edge*aiPaneCorner)
+	path.LineTo(r.X, cy+edge*aiPaneCorner)
+	path.LineTo(r.X, cy+edge*h)
+	from := math.Atan2(float64(edge*h), float64(dx))
+	to := math.Pi / 2 * float64(edge)
+	const steps = 8
+	for i := 1; i <= steps; i++ {
+		ang := from + (to-from)*float64(i)/steps
+		path.LineTo(cx+aiPaneCorner*float32(math.Cos(ang)), cy+aiPaneCorner*float32(math.Sin(ang)))
+	}
+	path.Close()
+	return &path
+}
+
 // aiPaneRim draws the one-point light rim the note window carries round its
 // edge, along the top, right and bottom the pane shows and round its right
 // corners. The left stands over the note window, where a rim would draw a
@@ -943,7 +1013,7 @@ func (a *notebookApp) aiChatWindowView() {
 		// is why the backdrop below is a child and not the outline's own
 		// drawing.
 		panel := func(child func()) {
-			ui.Column().Draw(a.aiPaneShadow).Style(
+			ui.Column().Draw(a.aiPaneChrome).Style(
 				s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0), s.Gap(0),
 				s.Radius(0, aiPaneCorner, aiPaneCorner, 0), s.Overflow(s.Clip),
 			).Children(func() {
