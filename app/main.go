@@ -121,8 +121,8 @@ func main() {
 		// A resize lays the editor out again: where the blocks stand is only read
 		// when a frame runs, so the overlays have to be told (editor_overlay.go).
 		// The AI pane's window stands against this one's right edge: it follows
-		// the window as it moves and resizes.
-		a.win.OnMove(a.placeAIChatWindow)
+		// the window as it moves and resizes (see paneMovedNoteWindow).
+		a.win.OnMove(a.paneMovedNoteWindow)
 		a.win.OnResize(func() {
 			a.wakeOverlay()
 			a.placeAIChatWindow()

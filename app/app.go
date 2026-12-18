@@ -137,6 +137,12 @@ type notebookApp struct {
 	// settings window is.
 	aiWin   *mygo.Window
 	aiTheme appliedTheme
+	// aiChild says the pane window is attached to the note window as its child
+	// window, which moves it with the note window by itself (see ai_chat.go).
+	aiChild bool
+	// aiPlaceGen numbers the pending placements of the pane, so that only the
+	// last one after a drag places it (see paneMovedNoteWindow).
+	aiPlaceGen int
 	// settingsWin is the original's separate, fixed-size Preferences window;
 	// it is created on first use and hidden rather than destroyed on close.
 	settingsWin     *mygo.Window

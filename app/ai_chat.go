@@ -25,6 +25,9 @@ const (
 	aiChatContextSize = 6000 // runes of the note sent as context
 	aiChatHistoryMax  = 12   // turns sent with a request
 	aiChatPaneTitle   = "AI 问答"
+	// aiChatMinWidth is the narrowest the pane gets when the display has little
+	// room beside the note window.
+	aiChatMinWidth = 260
 	// aiPaneOverlap is how far the pane's window reaches over the note window:
 	// the note window's right corners turn in sixteen points, and the seam
 	// between the two windows has to be a straight line, so the pane's window
@@ -205,15 +208,18 @@ func (a *notebookApp) showAIChatWindow() {
 		}
 		a.placeAIChatWindow()
 		w.Show()
+		a.attachAIPane()
+		a.setPaneInputRegion()
 		return
 	}
 	x, y, width, height := a.aiChatWindowFrame()
 	win := mygo.NewWindow(mygo.WindowOptions{
 		Title: tr(aiChatPaneTitle), Width: width, Height: height,
 		Position: &mygo.Point{X: x, Y: y},
-		// The pane keeps the note window's height: it is a column of that
-		// window, not a window whose size is its own to keep.
-		MinWidth: width, MaxWidth: width,
+		// The pane keeps the note window's height, and its width is the display's
+		// to give: it narrows when the note window stands near the display's edge.
+		MinWidth:      aiChatMinWidth + aiPaneOverlap + aiPaneFrame,
+		MaxWidth:      aiChatWidth + aiPaneOverlap + aiPaneFrame,
 		DisableResize: true, DisableMove: true,
 		DisableMinimize: true, DisableMaximize: true, DisableFullScreen: true,
 		// Above the note window it belongs to, and shown and hidden with it.
@@ -239,10 +245,13 @@ func (a *notebookApp) showAIChatWindow() {
 	})
 	a.aiWin = win
 	win.Show()
+	a.attachAIPane()
+	a.setPaneInputRegion()
 }
 
 // hideAIChatWindow puts the pane window out of sight without throwing it away.
 func (a *notebookApp) hideAIChatWindow() {
+	a.detachAIPane()
 	if w := a.aiWin; w != nil && !w.IsDestroyed() && w.IsVisible() {
 		w.Hide()
 	}
@@ -251,6 +260,7 @@ func (a *notebookApp) hideAIChatWindow() {
 // destroyAIChatWindow is the pane window going away for good, as the note
 // window it belongs to closes.
 func (a *notebookApp) destroyAIChatWindow() {
+	a.detachAIPane()
 	if a.aiChatCancel != nil {
 		a.aiChatCancel()
 		a.aiChatCancel = nil
@@ -269,12 +279,12 @@ func (a *notebookApp) destroyAIChatWindow() {
 // points inside the window's own top, right and bottom, and the window is as
 // tall as the note window plus that frame above and below, so that the corners
 // the system rounds on the window fall outside the note window and the margin
-// holds the shadow the pane casts. When the note window stands at the display's
-// edge the pane is pulled back inside the work area, as the original's pane
-// gives up width when the window has not room for it.
+// holds the shadow the pane casts. The panel narrows when the display has not
+// room for its full width beside the note window, as the original's pane gives
+// up width there, so that it always stands against the note window rather than
+// over it.
 func (a *notebookApp) aiChatWindowFrame() (x, y, width, height int) {
-	panel := aiChatWidth + aiPaneOverlap
-	width, height = panel+aiPaneFrame, 800+2*aiPaneFrame
+	width, height = aiChatWidth+aiPaneOverlap+aiPaneFrame, 800+2*aiPaneFrame
 	main := a.win
 	if main == nil || main.IsDestroyed() {
 		return 0, 0, width, height
@@ -282,16 +292,11 @@ func (a *notebookApp) aiChatWindowFrame() (x, y, width, height int) {
 	b := main.Bounds()
 	height = b.Height + 2*aiPaneFrame
 	x, y = b.X+b.Width-aiPaneOverlap, b.Y-aiPaneFrame
+	panel := aiChatWidth
 	if wa, ok := workAreaOf(b); ok {
-		// The pane keeps its panel on the display, giving up its reach over
-		// the note window first, as the original's pane gives up width when
-		// the window has not room for it.
-		if x+panel > wa.X+wa.Width {
-			x = wa.X + wa.Width - panel
-		}
-		if x < wa.X {
-			x = wa.X
-		}
+		// What the display leaves between the pane's left edge and its right.
+		room := wa.X + wa.Width - x
+		panel = min(max(room, aiChatMinWidth), aiChatWidth)
 		if y < wa.Y-aiPaneFrame {
 			y = wa.Y - aiPaneFrame
 		}
@@ -299,6 +304,7 @@ func (a *notebookApp) aiChatWindowFrame() (x, y, width, height int) {
 			y = wa.Y + wa.Height + aiPaneFrame - height
 		}
 	}
+	width = panel + aiPaneOverlap + aiPaneFrame
 	return x, y, width, height
 }
 
@@ -318,7 +324,6 @@ func workAreaOf(r mygo.Rectangle) (mygo.Rectangle, bool) {
 	return mygo.Rectangle{}, false
 }
 
-// placeAIChatWindow keeps the pane against the note window's right edge as the
 // note window is moved, resized or zoomed.
 func (a *notebookApp) placeAIChatWindow() {
 	w := a.aiWin
@@ -327,12 +332,78 @@ func (a *notebookApp) placeAIChatWindow() {
 	}
 	x, y, width, height := a.aiChatWindowFrame()
 	b := w.Bounds()
-	if b.Height != height {
+	if b.Width != width || b.Height != height {
 		w.SetSize(width, height)
+		a.setPaneInputRegion()
 	}
 	if b.X != x || b.Y != y {
 		w.SetPosition(x, y)
 	}
+}
+
+// setPaneInputRegion limits the pane's window to taking the mouse over its
+// panel: the frame round the panel is clear, and a press there belongs to what
+// lies behind — the note window's edge, another window, the desktop.
+func (a *notebookApp) setPaneInputRegion() {
+	w := a.aiWin
+	if w == nil || w.IsDestroyed() {
+		return
+	}
+	_, _, width, height := a.aiChatWindowFrame()
+	w.SetInputRegion([]mygo.Rectangle{{
+		X: 0, Y: aiPaneFrame,
+		Width: width - aiPaneFrame, Height: height - 2*aiPaneFrame,
+	}})
+}
+
+// attachAIPane hooks the pane window to the note window, so that the window
+// system carries the pane with the note window as it is dragged (on macOS the
+// pane becomes the note window's child window; see ai_chat_darwin.go). Where it
+// cannot, the move callbacks place the pane instead.
+func (a *notebookApp) attachAIPane() {
+	a.aiChild = attachPaneToNoteWindow(a.win, a.aiWin)
+}
+
+// detachAIPane lets the pane window go its own way again as it hides.
+func (a *notebookApp) detachAIPane() {
+	if a.aiChild {
+		detachPaneFromNoteWindow(a.win, a.aiWin)
+		a.aiChild = false
+	}
+}
+
+// aiPlaceDelay is how long after the note window's last move the pane is placed
+// against it again: longer than the wait between the moves a drag sends, so
+// that the pane is placed once, after the drag has ended.
+const aiPlaceDelay = 240 * time.Millisecond
+
+// paneMovedNoteWindow runs as the note window is moved. A pane the window
+// system carries with the note window (aiChild) needs no placing during the
+// drag: its frame is the note window's, moved as one, while AppKit's own frame
+// for the note window — where aiChatWindowFrame reads it — is only updated
+// about ten times a second, so placing the pane mid-drag would put it where
+// the window was. Once the moves stop, the pane is placed again: that is what
+// keeps it as far over the note window as the display has room for.
+func (a *notebookApp) paneMovedNoteWindow() {
+	if !a.aiChild {
+		a.placeAIChatWindow()
+		return
+	}
+	a.aiPlaceGen++
+	gen := a.aiPlaceGen
+	time.AfterFunc(aiPlaceDelay, func() {
+		if a.ctx == nil {
+			return
+		}
+		a.ctx.Post(func() {
+			if a.aiPlaceGen != gen {
+				return
+			}
+			if w := a.aiWin; w != nil && !w.IsDestroyed() && w.IsVisible() {
+				a.placeAIChatWindow()
+			}
+		})
+	})
 }
 
 // newAIChat clears the conversation shown for this note.
@@ -629,6 +700,10 @@ func (a *notebookApp) aiChatWindowView() {
 		a.aiTheme.apply(ctx, a.workspace.appearance.Get())
 	})
 	ui.Shortcut(0, ui.KeyEscape, func() { a.closeAIChat() })
+	// The window is clear, so what the pane casts its shadow on is what lies
+	// behind it: the root's theme background would fill the frame round the
+	// panel with a colour of its own.
+	ctx.Root().Style(s.Background(s.Transparent))
 	ui.Column().Style(
 		s.Width(s.Fill), s.Height(s.Fill), s.Background(s.Transparent),
 		s.Padding(aiPaneFrame, aiPaneFrame, aiPaneFrame, 0),
