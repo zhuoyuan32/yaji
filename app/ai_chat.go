@@ -30,16 +30,17 @@ const (
 	// room beside the note window.
 	aiChatMinWidth = 260
 	// aiPaneOverlap is how far the pane's window reaches over the note window:
-	// the note window's right corners turn in sixteen points, and the seam
-	// between the two windows has to be a straight line, so the pane's window
-	// covers them and carries the note window's own panel on.
-	aiPaneOverlap = 20
+	// the window system rounds the note window's right corners on a continuous
+	// curve that starts turning about twenty-four points before the edge, so
+	// the pane's window reaches that far over to cover every part the note
+	// window gives up there, and carries the note window's own panel on.
+	aiPaneOverlap = 25
 	// aiPaneInsetLeft is where the pane's panel begins inside its window: the
-	// window's first fifteen points stand over the note window only to cover
-	// the corners the system rounds on it, so the panel starts five points
-	// inside the note window — the note's own card keeps its right corners, and
-	// the gap between that card and the pane's card falls there.
-	aiPaneInsetLeft = 15
+	// window's first points stand over the note window only to cover the
+	// corners the system rounds on it, so the panel starts five points inside
+	// the note window — the note's own card keeps its right corners, and the
+	// gap between that card and the pane's card falls there.
+	aiPaneInsetLeft = 20
 	// aiPaneCorner is the radius of the pane's right corners: the note window's
 	// own corners, and the frosted skin's card radius inside them.
 	aiPaneCorner float32 = 16
@@ -225,8 +226,8 @@ func (a *notebookApp) showAIChatWindow() {
 		Position: &mygo.Point{X: x, Y: y},
 		// The pane keeps the note window's height, and its width is the display's
 		// to give: it narrows when the note window stands near the display's edge.
-		MinWidth:      aiChatMinWidth + aiPaneOverlap + aiPaneFrame,
-		MaxWidth:      aiChatMaxWidth + aiPaneOverlap + aiPaneFrame,
+		MinWidth:      aiChatMinWidth + aiPaneInsetLeft + aiPaneFrame,
+		MaxWidth:      aiChatMaxWidth + aiPaneInsetLeft + aiPaneFrame,
 		DisableResize: true, DisableMove: true,
 		DisableMinimize: true, DisableMaximize: true, DisableFullScreen: true,
 		// Above the note window it belongs to, and shown and hidden with it.
@@ -653,32 +654,58 @@ func (a *notebookApp) aiPaneShadow(p *ui.Painter, r ui.Rect) {
 }
 
 // aiPaneChrome draws what the pane's window shows outside its panel before the
-// panel itself: the shadow it casts, and the two slivers the note window's own
-// rounded corners cut away at the seam. The window system rounds a window's
-// corners by aiPaneCorner points, and the note window's right ones are cut just
-// where the pane's backdrop ends, so the desktop would show through a crescent
-// between the note's card and the pane's. The pane paints its backdrop — the
-// skin's gradient, or the page — in those slivers, with the note window's rim
-// along the top and bottom, so the seam has no gap and the note's card keeps
-// its rounded corner whole.
+// panel itself: the shadow it casts, and the two corners the note window gives
+// away at the seam. The window system rounds a window's corners on a
+// continuous curve, which turns in about aiPaneCorner points from each edge
+// and reaches further than the circular arc of that radius; the note window's
+// right corners are cut just where the pane's backdrop ends, so the desktop
+// would show through a crescent between the note's card and the pane's, and
+// through the band the curve's long tail leaves faint along the top and bottom
+// rows. The pane paints its backdrop — the skin's gradient, or the page — in
+// both, with the note window's rim along the top and bottom, so the seam has no
+// gap and the note's card keeps its rounded corner whole.
 func (a *notebookApp) aiPaneChrome(p *ui.Painter, r ui.Rect) {
 	a.aiPaneShadow(p, r)
 	rim := s.RGBA(255, 255, 255, 0.08)
+	// The backdrop is painted over the panel; what stands left of it needs the
+	// same backdrop, so it is asked for over a rect that holds both.
+	under := ui.Rect{X: 0, Y: r.Y, W: r.W + r.X, H: r.H}
+	backdrop := func() {
+		if a.frosted() {
+			a.drawShellBackdrop(p, under)
+		} else {
+			p.Fill(under, a.pageFill(), 0)
+		}
+	}
+	// cornerTail is how far down from the top, and up from the bottom, the
+	// window system's corner curve fades the note window's own rows out: under
+	// a point at two pixels a point it is the first row or two only, and it
+	// stops well short of the card, which stands frostedCardInset points in.
+	const cornerTail float32 = 3
 	for _, top := range []bool{true, false} {
+		// The tail: the note window's top or bottom rows, from the pane's own
+		// left edge to the panel, where the curve has already faded the note
+		// window a little and a smear of the desktop shows through.
+		tail := ui.Rect{X: 0, Y: r.Y, W: r.X, H: cornerTail}
+		if !top {
+			tail.Y = r.Y + r.H - cornerTail
+		}
+		// The rim runs to where the crescent below takes it over.
+		tailRim := ui.Rect{X: 0, Y: tail.Y, W: float32(aiPaneOverlap - aiPaneCorner), H: 1}
+		if !top {
+			tailRim.Y = r.Y + r.H - 1
+		}
+		p.Clip(tail, 0, func() {
+			backdrop()
+			p.Fill(tailRim, rim, 0)
+		})
 		sliver := aiPaneCornerSliver(r, top)
 		if sliver == nil {
 			continue
 		}
 		p.ClipPath(sliver, func() {
-			// The backdrop is painted over the panel; the sliver lies just left
-			// of it, so the backdrop is asked for over a rect that holds both.
-			under := ui.Rect{X: 0, Y: r.Y, W: r.W + r.X, H: r.H}
-			if a.frosted() {
-				a.drawShellBackdrop(p, under)
-			} else {
-				p.Fill(under, a.pageFill(), 0)
-			}
-			line := ui.Rect{X: r.X - float32(aiPaneInsetLeft), Y: r.Y + r.H - 1, W: float32(aiPaneInsetLeft), H: 1}
+			backdrop()
+			line := ui.Rect{X: 0, Y: r.Y + r.H - 1, W: float32(aiPaneInsetLeft), H: 1}
 			if top {
 				line.Y = r.Y
 			}
