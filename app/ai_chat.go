@@ -301,9 +301,15 @@ func (a *notebookApp) aiChatWindowFrame() (x, y, width, height int) {
 	b := main.Bounds()
 	height = b.Height + 2*aiPaneFrame
 	x, y = b.X+b.Width-aiPaneOverlap, b.Y-aiPaneFrame
-	if wa, ok := workAreaOf(b); ok {
-		// What the display leaves between the pane's left edge and its right.
-		if room := wa.X + wa.Width - x; room < panel {
+	wa, onDisplay := workAreaOf(b)
+	if onDisplay {
+		// The pane's window holds its panel and the clear margins around it:
+		// aiPaneInsetLeft stands left of the panel and aiPaneFrame right of it.
+		// Only what is left past both can be the panel's width; a wider window
+		// would not fit the display, and the window system would shove it back
+		// over the note window, hiding the note's corner and the buttons beside
+		// its title.
+		if room := wa.X + wa.Width - x - (aiPaneInsetLeft + aiPaneFrame); room < panel {
 			panel = max(room, aiChatMinWidth)
 		}
 		if y < wa.Y-aiPaneFrame {
@@ -314,6 +320,17 @@ func (a *notebookApp) aiChatWindowFrame() (x, y, width, height int) {
 		}
 	}
 	width = panel + aiPaneInsetLeft + aiPaneFrame
+	if onDisplay {
+		// Even the narrowest pane may not fit beside a note window at the
+		// display's edge: the pane then gives up its place and stands over the
+		// note window's edge instead of being placed by the window system.
+		if right := wa.X + wa.Width; x+width > right {
+			x = right - width
+		}
+		if x < wa.X {
+			x = wa.X
+		}
+	}
 	return x, y, width, height
 }
 
