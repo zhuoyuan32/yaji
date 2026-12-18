@@ -138,10 +138,10 @@ func TestTheCardWallFitsWhatTheWindowLeaves(t *testing.T) {
 	if got := a.galleryRoomWidth(window); got != want-122 {
 		t.Fatalf("a wider sidebar left %v, want %v", got, want-122)
 	}
-	// The AI pane covers the right edge: the wall ends before it.
+	// The AI pane is a window of its own: the wall keeps the room it has.
 	a.sidebarW.Set(sidebarWidth)
 	a.aiChatOpen.Set(true)
-	if got := a.galleryRoomWidth(window); got != want-aiChatWidth {
-		t.Fatalf("with the AI pane open the wall has %v, want %v", got, want-aiChatWidth)
+	if got := a.galleryRoomWidth(window); got != want {
+		t.Fatalf("with the AI pane open the wall has %v, want %v", got, want)
 	}
 }

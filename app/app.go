@@ -132,6 +132,11 @@ type notebookApp struct {
 	// The one block overlay the editor lays over the formula or diagram the
 	// caret is in (see editor_overlay.go).
 	overlay overlayState
+	// aiWin is the AI chat's own window, docked to the right of the main one:
+	// made on first use and hidden rather than destroyed afterwards, as the
+	// settings window is.
+	aiWin   *mygo.Window
+	aiTheme appliedTheme
 	// settingsWin is the original's separate, fixed-size Preferences window;
 	// it is created on first use and hidden rather than destroyed on close.
 	settingsWin     *mygo.Window
@@ -887,13 +892,6 @@ func (a *notebookApp) view() {
 				a.workspace.language.Get()
 				a.columns()
 			})
-		})
-		// The AI chat pane is the window's right-hand column, full height: the
-		// original's AIChatPaneView, above the columns.
-		ui.Dynamic(func() {
-			if a.aiChatOpen.Get() {
-				a.aiChatPane()
-			}
 		})
 	})
 	// The original has no status bar; what the app has to say appears for a

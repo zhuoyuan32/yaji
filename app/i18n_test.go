@@ -237,10 +237,12 @@ func TestAIPanelsFollowTheLanguage(t *testing.T) {
 
 // The chat drawer and the result card read in the chosen language too.
 func TestAIChatDrawerFollowsTheLanguage(t *testing.T) {
-	a, tt := newUITest(t)
+	a, _ := newUITest(t)
 	setLanguage("English")
 	t.Cleanup(func() { setLanguage("简体中文") })
-	a.aiChatOpen.Set(true)
+	// The pane is a window of its own beside the note window: its body is what
+	// reads the language, not the note window's columns.
+	tt := ui.NewTester(a.aiChatWindowView, aiChatWidth, 700)
 	tt.Frame()
 	for _, label := range []string{"AI chat panel", "AI conversation", "New chat", "Send", "AI input", "What can I do for you", "Summarize this note", "Continue writing", "Make it tighter", "Only this note is sent to your model"} {
 		if _, ok := tt.Find(label); !ok {

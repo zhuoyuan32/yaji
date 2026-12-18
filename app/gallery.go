@@ -222,8 +222,8 @@ func (a *notebookApp) sidebar() {
 
 // galleryRoomWidth is how wide the card wall is, from the window's width: what
 // the sidebar and the note list take as they are now — a divider dragged wider
-// leaves less for the wall — and the AI pane, which covers the wall's right
-// edge without moving it.
+// leaves less for the wall. The AI pane is a window of its own beside the
+// note window, so it takes none of the wall's room.
 func (a *notebookApp) galleryRoomWidth(window float32) float32 {
 	width := window - 2*cardInset
 	if a.sidebarVisible.Peek() && !a.presenting.Peek() {
@@ -231,9 +231,6 @@ func (a *notebookApp) galleryRoomWidth(window float32) float32 {
 	}
 	if a.workspace.prefs.Peek().NoteList && !a.presenting.Peek() {
 		width -= a.noteListW.Peek()
-	}
-	if a.aiChatOpen.Peek() {
-		width -= aiChatWidth
 	}
 	return width
 }

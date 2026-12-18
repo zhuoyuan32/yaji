@@ -79,6 +79,10 @@ func (a *notebookApp) togglePresentation() {
 		return
 	}
 	a.presenting.Set(true)
+	// A deck takes the whole screen: the pane's own window stands down with it.
+	if a.aiChatOpen.Peek() {
+		a.closeAIChat()
+	}
 	// A deck takes the whole screen, as the original's Reveal page does, and
 	// gives the window back when it ends — unless the window was already full
 	// screen, which the original leaves alone too.

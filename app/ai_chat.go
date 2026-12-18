@@ -8,14 +8,17 @@ import (
 	"strings"
 	"time"
 
+	"github.com/egoist/mygo"
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
-// The original's chat pane (AIChatPanel): a pill in the editor's corner opens a
-// fixed 360pt column over the note — the note's layout does not move — where you
-// ask about the note you are writing. The conversation is kept per note in
-// Application Support (AIChatHistory.swift), never in the library.
+// The original's chat pane (AIChatPaneView): a pill in the editor's corner opens
+// a window of its own beside the note window, 360pt wide and as tall as the
+// note's window, with a themed hairline along its left edge — the note's layout
+// does not move — where you ask about the note you are writing. The conversation
+// is kept per note in Application Support (AIChatHistory.swift), never in the
+// library.
 
 const (
 	aiChatWidth       = 360
@@ -160,6 +163,7 @@ func (a *notebookApp) toggleAIChat() {
 	a.aiChatTurns.Set(turns)
 	a.aiChatNote.Set("")
 	a.aiChatOpen.Set(true)
+	a.showAIChatWindow()
 }
 
 // closeAIChat puts the pane away and cancels a request in flight.
@@ -170,6 +174,146 @@ func (a *notebookApp) closeAIChat() {
 	}
 	a.aiChatOpen.Set(false)
 	a.aiChatBusy.Set(false)
+	a.hideAIChatWindow()
+}
+
+// showAIChatWindow shows the pane's own window, making it the first time: it
+// stands against the note window's right edge, as tall as the note window and
+// 360pt wide, as the original's AIChatPaneView stands beside the editor.
+func (a *notebookApp) showAIChatWindow() {
+	if a.win == nil || a.win.IsDestroyed() || a.presenting.Peek() {
+		return
+	}
+	if w := a.aiWin; w != nil && !w.IsDestroyed() {
+		// The window outlives a language switch, so its title follows here.
+		if want := tr(aiChatPaneTitle); w.Title() != want {
+			w.SetTitle(want)
+		}
+		a.placeAIChatWindow()
+		w.Show()
+		return
+	}
+	x, y, width, height := a.aiChatWindowFrame()
+	win := mygo.NewWindow(mygo.WindowOptions{
+		Title: tr(aiChatPaneTitle), Width: width, Height: height,
+		Position: &mygo.Point{X: x, Y: y},
+		// The pane keeps the note window's height: it is a column of that
+		// window, not a window whose size is its own to keep.
+		MinWidth: width, MaxWidth: width,
+		DisableResize: true, DisableMove: true,
+		DisableMinimize: true, DisableMaximize: true, DisableFullScreen: true,
+		// Above the note window it belongs to, and shown and hidden with it.
+		Parent: a.win,
+		// The pane draws its own header with its own close button: no traffic
+		// lights over it, as the settings window hides them too.
+		TitleBarStyle:     mygo.TitleBarHidden,
+		HideWindowButtons: true,
+		BackgroundColor:   a.aiChatWindowBackground(),
+		Content:           ui.View(func() { a.aiChatWindowView() }),
+	})
+	win.OnClose(func(e *mygo.CloseEvent) {
+		// A quit, or the window going away with the note window, closes it.
+		if a.appQuitting || a.aiWin != win {
+			return
+		}
+		// Closing the pane's window puts the pane away, as its close button
+		// does; the next question shows the same window again.
+		e.PreventDefault()
+		a.closeAIChat()
+	})
+	a.aiWin = win
+	win.Show()
+}
+
+// hideAIChatWindow puts the pane window out of sight without throwing it away.
+func (a *notebookApp) hideAIChatWindow() {
+	if w := a.aiWin; w != nil && !w.IsDestroyed() && w.IsVisible() {
+		w.Hide()
+	}
+}
+
+// destroyAIChatWindow is the pane window going away for good, as the note
+// window it belongs to closes.
+func (a *notebookApp) destroyAIChatWindow() {
+	if a.aiChatCancel != nil {
+		a.aiChatCancel()
+		a.aiChatCancel = nil
+	}
+	a.aiChatOpen.Set(false)
+	a.aiChatBusy.Set(false)
+	w := a.aiWin
+	a.aiWin = nil
+	if w != nil && !w.IsDestroyed() {
+		w.Close()
+	}
+}
+
+// aiChatWindowBackground is the colour the pane window is made with, before
+// its body paints: the pane's own surface, so the window never flashes another.
+func (a *notebookApp) aiChatWindowBackground() string {
+	if a.frosted() {
+		// aiPaneFill's light and dark.
+		return "light-dark(#D8DBE1, #28282B)"
+	}
+	// paper's light and dark.
+	return "light-dark(#FFFFFF, #1E1D1B)"
+}
+
+// aiChatWindowFrame is where the pane window goes: against the note window's
+// right edge, the same top and height, and pulled back inside the display when
+// the note window reaches the display's right edge, as the original's pane
+// gives up width when the window has not room for it.
+func (a *notebookApp) aiChatWindowFrame() (x, y, width, height int) {
+	width, height = aiChatWidth, 800
+	main := a.win
+	if main == nil || main.IsDestroyed() {
+		return 0, 0, width, height
+	}
+	b := main.Bounds()
+	height = b.Height
+	x, y = b.X+b.Width, b.Y
+	if wa, ok := workAreaOf(b); ok {
+		if x+width > wa.X+wa.Width {
+			x = wa.X + wa.Width - width
+		}
+		if x < wa.X {
+			x = wa.X
+		}
+	}
+	return x, y, width, height
+}
+
+// workAreaOf is the work area of the display the frame stands in: without the
+// menu bar and the Dock.
+func workAreaOf(r mygo.Rectangle) (mygo.Rectangle, bool) {
+	for _, d := range mygo.Screen.Displays() {
+		wa := d.WorkArea
+		if wa.Width <= 0 || wa.Height <= 0 {
+			continue
+		}
+		if r.X < wa.X || r.X >= wa.X+wa.Width || r.Y < wa.Y || r.Y >= wa.Y+wa.Height {
+			continue
+		}
+		return wa, true
+	}
+	return mygo.Rectangle{}, false
+}
+
+// placeAIChatWindow keeps the pane against the note window's right edge as the
+// note window is moved, resized or zoomed.
+func (a *notebookApp) placeAIChatWindow() {
+	w := a.aiWin
+	if w == nil || w.IsDestroyed() {
+		return
+	}
+	x, y, width, height := a.aiChatWindowFrame()
+	b := w.Bounds()
+	if b.Height != height {
+		w.SetSize(width, height)
+	}
+	if b.X != x || b.Y != y {
+		w.SetPosition(x, y)
+	}
 }
 
 // newAIChat clears the conversation shown for this note.
@@ -376,13 +520,34 @@ func (a *notebookApp) aiPaneBackdrop(p *ui.Painter, r ui.Rect) {
 	p.FillGradient(line, ui.LinearGradient{Angle: 180, Stops: stops}, 0)
 }
 
-// aiChatPane is the 360pt column on the window's right edge, as the
-// original's AIChatPaneView: full height, the sidebar's fallback surface under
-// the frosted skin, and a vertical gradient hairline along its left edge.
-func (a *notebookApp) aiChatPane() {
+// aiChatWindowView is the body of the pane's own window: the pane on its own
+// surface, with the themed hairline down its left edge standing as the divider
+// between the note's window and the pane's, as the original's AIChatPaneView
+// draws it.
+func (a *notebookApp) aiChatWindowView() {
+	// A window carries its own theme, so the pane asks for the same appearance
+	// the shell does (跟随系统 / 浅色 / 深色).
+	ctx := ui.Current()
+	a.aiTheme.apply(ctx, a.workspace.appearance.Peek())
+	ui.Effect(func() {
+		a.aiTheme.apply(ctx, a.workspace.appearance.Get())
+	})
+	ui.Shortcut(0, ui.KeyEscape, func() { a.closeAIChat() })
 	ui.Column().Label(tr("AI 问答面板")).Draw(a.aiPaneBackdrop).Style(
-		s.Position(s.Absolute), s.Top(0), s.Bottom(0), s.Right(0), s.Width(aiChatWidth), s.ZIndex(20),
+		s.Width(s.Fill), s.Height(s.Fill),
 		s.Background(func() s.Color { return a.aiPaneSurface() }), s.TextColor(ink),
+		s.Font(windowFontOf(a.workspace.prefs.Peek())),
+	).Children(func() {
+		a.aiChatPane()
+	})
+}
+
+// aiChatPane is the pane's column: the header, the conversation or the quick
+// actions, and the input card, as the original's AIChatPaneView lays them out.
+// The pane fills the window it is given, whatever size that window has.
+func (a *notebookApp) aiChatPane() {
+	ui.Column().Style(
+		s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0),
 		s.Padding(14, 12, 0, 14), s.Gap(0),
 	).Children(func() {
 		a.aiChatHeader()

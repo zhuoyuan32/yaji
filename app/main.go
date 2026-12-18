@@ -120,14 +120,23 @@ func main() {
 		a.win.SetAlwaysOnTop(p.AlwaysOnTop)
 		// A resize lays the editor out again: where the blocks stand is only read
 		// when a frame runs, so the overlays have to be told (editor_overlay.go).
-		a.win.OnResize(a.wakeOverlay)
+		// The AI pane's window stands against this one's right edge: it follows
+		// the window as it moves and resizes.
+		a.win.OnMove(a.placeAIChatWindow)
+		a.win.OnResize(func() {
+			a.wakeOverlay()
+			a.placeAIChatWindow()
+		})
 		a.win.OnClose(func(e *mygo.CloseEvent) {
 			if a.drafts.quit {
 				return
 			}
 			if a.busy.Peek() || !a.flush() {
 				e.PreventDefault()
+				return
 			}
+			// The AI pane is a window of its own: it goes with the note window.
+			a.destroyAIChatWindow()
 		})
 		// Leaving full screen by any other means ends the deck with it, as the
 		// original's windowDidExitFullScreen does, so the window never comes
