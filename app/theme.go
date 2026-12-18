@@ -144,12 +144,19 @@ var (
 	// frostedSand is the frosted skin's selection plate: light is
 	// sidebarSelectionBackgroundColor, dark a neutral translucent grey.
 	frostedSand = s.LightDark(s.Hex("#8993A4").Alpha(.20), s.Hex("#FFFFFF").Alpha(.07))
-	// chatPaneFill is the floating AI pane's own surface: white over the light
-	// frosted page, a slightly raised charcoal over the dark one.
-	chatPaneFill = s.LightDark(s.Hex("#FFFFFF"), s.Hex("#1A1B1E"))
-	// chatPaneEdge and chatPaneShadow outline and lift the floating AI pane.
-	chatPaneEdge   = s.LightDark(s.Hex("#000000").Alpha(.10), s.Hex("#FFFFFF").Alpha(.12))
-	chatPaneShadow = s.LightDark(s.Hex("#000000").Alpha(.14), s.Hex("#000000").Alpha(.40))
+	// The AI chat pane follows the original: in the frosted skin it takes the
+	// sidebar's fallback surface and a vertical gradient hairline on its left
+	// edge; in the paper skin it is the page itself.
+	aiPaneFill      = s.LightDark(s.Hex("#D8DBE1"), s.Hex("#28282B"))
+	aiPaneCardFill  = s.LightDark(s.Hex("#FFFFFF"), s.Hex("#36383F"))
+	aiPaneCardPaper = s.LightDark(s.Hex("#FFFFFF"), s.Hex("#2B2A26"))
+	aiPaneHairline  = s.LightDark(s.Hex("#26303F").Alpha(.08), s.Hex("#E4E8F0").Alpha(.08))
+	aiChipFill      = s.LightDark(s.Hex("#141413").Alpha(.07), s.Hex("#FFFFFF").Alpha(.09))
+	aiChipHover     = s.LightDark(s.Hex("#141413").Alpha(.13), s.Hex("#FFFFFF").Alpha(.14))
+	aiUserBubble    = s.LightDark(s.Hex("#E8E6DC"), s.Hex("#FFFFFF").Alpha(.08))
+	chatPaneFill    = s.LightDark(s.Hex("#FFFFFF"), s.Hex("#2B2A26"))
+	chatPaneEdge    = s.LightDark(s.Hex("#000000").Alpha(.10), s.Hex("#FFFFFF").Alpha(.12))
+	chatPaneShadow  = s.LightDark(s.Hex("#000000").Alpha(.14), s.Hex("#000000").Alpha(.40))
 )
 
 // frostedLightStops is the light frosted sidebar's vertical gradient: cool

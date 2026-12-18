@@ -187,6 +187,17 @@ func (a *notebookApp) sendAIChat() {
 	if text == "" || a.aiChatBusy.Peek() {
 		return
 	}
+	a.aiChatDraft.Set("")
+	a.aiChatAsk(text, text)
+}
+
+// aiChatAsk sends prompt to the model. shown is the user bubble's text; an
+// empty shown keeps the prompt out of the conversation, as a quick action or
+// a skill does when it sends a prepared prompt.
+func (a *notebookApp) aiChatAsk(prompt, shown string) {
+	if strings.TrimSpace(prompt) == "" || a.aiChatBusy.Peek() {
+		return
+	}
 	n := a.current.Peek()
 	if n == nil || n.path != a.aiChatPath {
 		a.aiChatNote.Set("笔记已切换，重新打开 AI 面板再问")
@@ -198,10 +209,12 @@ func (a *notebookApp) sendAIChat() {
 		return
 	}
 
-	turns := append([]aiChatTurn{}, a.aiChatTurns.Peek()...)
-	turns = append(turns, aiChatTurn{IsUser: true, Text: text})
+	previous := append([]aiChatTurn{}, a.aiChatTurns.Peek()...)
+	turns := append([]aiChatTurn{}, previous...)
+	if shown != "" {
+		turns = append(turns, aiChatTurn{IsUser: true, Text: shown})
+	}
 	a.aiChatTurns.Set(turns)
-	a.aiChatDraft.Set("")
 	a.aiChatNote.Set("正在回答…")
 	a.aiChatBusy.Set(true)
 
@@ -214,7 +227,7 @@ func (a *notebookApp) sendAIChat() {
 		{Role: "system", Content: aiChatSystemPrompt},
 		{Role: "system", Content: "【当前笔记：" + noteTitleOf(n.path) + "】\n" + body},
 	}
-	history := turns[:len(turns)-1]
+	history := previous
 	if len(history) > aiChatHistoryMax {
 		history = history[len(history)-aiChatHistoryMax:]
 	}
@@ -225,7 +238,7 @@ func (a *notebookApp) sendAIChat() {
 		}
 		messages = append(messages, aiMessage{Role: role, Content: turn.Text})
 	}
-	messages = append(messages, aiMessage{Role: "user", Content: text})
+	messages = append(messages, aiMessage{Role: "user", Content: prompt})
 
 	request, cancel := context.WithCancel(context.Background())
 	a.aiChatCancel = cancel
@@ -301,6 +314,16 @@ func (a *notebookApp) sendAIChat() {
 	}()
 }
 
+// stopAIChat cancels the request in flight.
+func (a *notebookApp) stopAIChat() {
+	if a.aiChatCancel != nil {
+		a.aiChatCancel()
+		a.aiChatCancel = nil
+	}
+	a.aiChatBusy.Set(false)
+	a.aiChatNote.Set("已停止")
+}
+
 // aiChatPill is the original's "AI" pill in the editor's corner.
 func (a *notebookApp) aiChatPill() ui.Element {
 	return ui.Button("AI").OnClick(a.toggleAIChat).Tooltip(tr("问问这篇笔记")).Style(
@@ -310,29 +333,66 @@ func (a *notebookApp) aiChatPill() ui.Element {
 	)
 }
 
-// aiChatPane is the 360pt floating panel over the note's right edge: inset
-// from the editor's edges with its own rounded corners, border and shadow, so
-// it reads as a card over the page in either skin.
+// aiPaneSurface is the AI pane's own background: the frosted sidebar's
+// fallback surface under the frosted skin, the page itself under paper.
+func (a *notebookApp) aiPaneSurface() s.Color {
+	if a.frosted() {
+		return aiPaneFill
+	}
+	return a.pageFill()
+}
+
+// aiCardSurface is the input box's raised surface, as the original's
+// aiPanelSurfaceColor: white in light, a raised charcoal in dark.
+func (a *notebookApp) aiCardSurface() s.Color {
+	if a.frosted() {
+		return aiPaneCardFill
+	}
+	return aiPaneCardPaper
+}
+
+// aiPaneBackdrop draws the pane's left hairline: the original's vertical
+// gradient in the frosted skin, a quiet rule under paper.
+func (a *notebookApp) aiPaneBackdrop(p *ui.Painter, r ui.Rect) {
+	line := ui.Rect{X: r.X, Y: r.Y, W: 1, H: r.H}
+	if !a.frosted() {
+		p.Fill(line, aiPaneHairline, 0)
+		return
+	}
+	stops := []ui.GradientStop{
+		{Color: s.Hex("#E7E9EF").Alpha(.18), At: 0},
+		{Color: s.Hex("#E7E9EF").Alpha(0), At: .40},
+		{Color: s.Hex("#CDBFCC").Alpha(.015), At: .72},
+		{Color: s.Hex("#C2C9D5").Alpha(.09), At: 1},
+	}
+	if a.pageIsDark() {
+		stops = []ui.GradientStop{
+			{Color: s.Hex("#D8D8DC").Alpha(.06), At: 0},
+			{Color: s.Hex("#D8D8DC").Alpha(0), At: .40},
+			{Color: s.Hex("#C8C8CE").Alpha(.03), At: .72},
+			{Color: s.Hex("#C8C8CE").Alpha(.06), At: 1},
+		}
+	}
+	p.FillGradient(line, ui.LinearGradient{Angle: 180, Stops: stops}, 0)
+}
+
+// aiChatPane is the 360pt column on the window's right edge, as the
+// original's AIChatPaneView: full height, the sidebar's fallback surface under
+// the frosted skin, and a vertical gradient hairline along its left edge.
 func (a *notebookApp) aiChatPane() {
-	ui.Column().Label(tr("AI 问答面板")).Style(
-		s.Position(s.Absolute), s.Top(8), s.Bottom(8), s.Right(8), s.Width(aiChatWidth), s.ZIndex(10),
-		s.Background(chatPaneFill), s.Radius(10), s.Overflow(s.Clip),
-		s.BorderWidth(1), s.BorderColor(chatPaneEdge),
-		s.Shadow(s.BoxShadow{Y: 6, Blur: 24, Color: chatPaneShadow}),
+	ui.Column().Label(tr("AI 问答面板")).Draw(a.aiPaneBackdrop).Style(
+		s.Position(s.Absolute), s.Top(0), s.Bottom(0), s.Right(0), s.Width(aiChatWidth), s.ZIndex(20),
+		s.Background(func() s.Color { return a.aiPaneSurface() }), s.TextColor(ink),
+		s.Padding(14, 12, 0, 14), s.Gap(0),
 	).Children(func() {
-		ui.Row().Style(s.Width(s.Fill), s.Height(44), s.NoShrink(true), s.Gap(8), s.Align(s.Center), s.Padding(0, 12)).Children(func() {
-			ui.Text(tr(aiChatPaneTitle)).Style(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(ink))
-			ui.Text(aiTitle(a.workspace.prefs.Peek().AIProviders, a.workspace.prefs.Peek().AICurrentProvider, a.workspace.prefs.Peek().AICurrentModel)).
-				Style(s.FontSize(11), s.TextColor(settingsNoteColor), s.Grow(1), s.MaxLines(1))
-			settingsPill(tr("新对话"), a.newAIChat)
-			settingsPill(tr("关闭"), a.closeAIChat)
-		})
-		ui.Box().Style(s.Width(s.Fill), s.Height(1), s.Background(lineColor), s.NoShrink(true))
-		ui.ScrollView().Label(tr("AI 对话")).Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Padding(10), s.Gap(8)).Children(func() {
+		a.aiChatHeader()
+		ui.Box().Style(s.Width(s.Fill), s.Height(11), s.NoShrink(true))
+		ui.Box().Style(s.Width(s.Fill), s.Height(1), s.NoShrink(true), s.Background(aiPaneHairline))
+		ui.ScrollView().Label(tr("AI 对话")).Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Padding(10, 2)).Children(func() {
 			ui.Dynamic(func() {
 				turns := a.aiChatTurns.Get()
 				if len(turns) == 0 {
-					ui.Text(tr("问点什么：总结这篇笔记、解释一段、接着往下写…")).Style(s.FontSize(12), s.TextColor(settingsNoteColor), s.Width(s.Fill))
+					a.aiChatQuickActions()
 					return
 				}
 				for _, turn := range turns {
@@ -340,40 +400,325 @@ func (a *notebookApp) aiChatPane() {
 				}
 			})
 		})
-		ui.Box().Style(s.Width(s.Fill), s.Height(1), s.Background(lineColor), s.NoShrink(true))
-		ui.Column().Style(s.Width(s.Fill), s.Gap(6), s.Padding(10, 12)).Children(func() {
-			ui.TextInput(a.aiChatDraft).OnSubmit(a.sendAIChat).Placeholder(tr("问这篇笔记…")).Label(tr("AI 输入")).Disabled(a.aiChatBusy).Style(
-				s.Width(s.Fill), s.Height(30), s.Radius(7), s.Padding(5, 10), s.FontSize(13),
-				s.BorderWidth(1), s.BorderColor(lineColor), s.Background(settingsFillLight))
-			ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
-				ui.Text(func() string { return trStatus(a.aiChatNote.Get()) }).Label(tr("AI 状态")).Style(s.FontSize(11), s.TextColor(settingsNoteColor), s.Grow(1), s.MaxLines(2))
-				settingsPill(tr("发送"), a.sendAIChat)
+		ui.Box().Style(s.Width(s.Fill), s.Height(1), s.NoShrink(true), s.Background(aiPaneHairline))
+		ui.Box().Style(s.Width(s.Fill), s.Height(10), s.NoShrink(true))
+		ui.Column().Style(s.Width(s.Fill), s.Height(78), s.NoShrink(true), s.Radius(11),
+			s.Background(func() s.Color { return a.aiCardSurface() }), s.BorderWidth(1), s.BorderColor(aiPaneHairline),
+			s.Padding(10, 12, 8, 12), s.Gap(4)).Children(func() {
+			ui.TextInput(a.aiChatDraft).OnSubmit(a.sendAIChat).Placeholder(tr("问点什么，或输入 / 使用技能")).Label(tr("AI 输入")).Disabled(a.aiChatBusy).Style(
+				s.Width(s.Fill), s.Grow(1), s.MinHeight(0), s.FontSize(12.5),
+				s.Background(s.Transparent), s.BorderWidth(0), s.Padding(0))
+			ui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Align(s.Center)).Children(func() {
+				a.aiChatModelChip()
+				a.aiChatSlashChip()
+				ui.Box().Style(s.Grow(1))
+				a.aiChatSendButton()
 			})
+		})
+		ui.Box().Style(s.Width(s.Fill), s.Height(12), s.NoShrink(true))
+	})
+}
+
+// aiChatHeader is the pane's top row: the brand badge, AI and the note's
+// title, and the history, new-conversation, settings and close buttons.
+func (a *notebookApp) aiChatHeader() {
+	ui.Row().Style(s.Width(s.Fill), s.Height(30), s.NoShrink(true), s.Gap(8), s.Align(s.Center)).Children(func() {
+		ui.Box().Style(s.Width(22), s.Height(22), s.NoShrink(true), s.Radius(11), s.Background(green.Alpha(.13)),
+			s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+			ui.Text("✦").Style(s.FontSize(11), s.FontWeight(s.Semibold), s.TextColor(green))
+		})
+		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(0)).Children(func() {
+			ui.Text("AI").Style(s.FontSize(12.5), s.FontWeight(s.Semibold), s.TextColor(ink))
+			ui.Text(func() string {
+				n := a.current.Get()
+				if n == nil {
+					return ""
+				}
+				return "《" + noteTitleOf(n.path) + "》"
+			}).Style(s.FontSize(10.5), s.TextColor(settingsNoteColor), s.MaxLines(1))
+		})
+		a.aiChatHistoryButton()
+		a.aiChatIconButton("edit", tr("新对话"), a.newAIChat)
+		a.aiChatIconButton("gear", tr("AI 设置"), a.openAISettingsTab)
+		a.aiChatIconButton("close", tr("关闭"), a.closeAIChat)
+	})
+}
+
+// aiChatIconButton is one of the header's quiet icon buttons: no border,
+// tertiary tint, a hover plate behind it.
+func (a *notebookApp) aiChatIconButton(icon, tip string, fn func()) ui.Element {
+	return ui.ButtonBase().Label(tip).Tooltip(tip).OnClick(fn).Style(
+		s.Width(22), s.Height(22), s.NoShrink(true), s.Padding(0), s.Radius(6),
+		s.Background(s.Transparent), s.BorderWidth(0), s.Hover(s.Background(hoverFill)),
+		s.Align(s.Center), s.Justify(s.Center),
+	).Children(func() {
+		ui.Icon(icons[icon]).Style(s.Width(13), s.Height(13), s.TextColor(settingsNoteColor))
+	})
+}
+
+// aiChatQuickActions is the empty state: three common asks and the privacy
+// note, as the original's showQuickActions lays them out.
+func (a *notebookApp) aiChatQuickActions() {
+	ui.Text(tr("我能帮你做什么")).Style(s.FontSize(10.5), s.FontWeight(s.Medium), s.TextColor(settingsNoteColor), s.Width(s.Fill))
+	ui.Box().Style(s.Height(2))
+	for _, action := range aiChatQuickActionList() {
+		action := action
+		a.aiChatQuickRow(action.icon, tr(action.title), func() {
+			if a.aiChatBusy.Peek() {
+				return
+			}
+			a.aiChatAsk(action.prompt, action.title)
+		})
+		ui.Box().Style(s.Height(3))
+	}
+	ui.Box().Style(s.Height(3))
+	ui.Text(tr("只有这篇笔记会发给模型")).Style(s.FontSize(10), s.TextColor(settingsNoteColor), s.Width(s.Fill), s.MaxLines(1))
+}
+
+type aiChatQuickAction struct {
+	icon, title, prompt string
+}
+
+// aiChatQuickActionList are the original's three quick actions, verbatim.
+func aiChatQuickActionList() []aiChatQuickAction {
+	return []aiChatQuickAction{
+		{"text-lines", "总结这篇笔记", "用 3-5 条要点总结这篇笔记，不要复述原文，用笔记本身的语言。"},
+		{"edit", "接着往下写", "接着这篇笔记的最后一段往下写一到两句，语气和详略与上文保持一致。"},
+		{"scissors", "改得更简洁", "把这篇笔记改得更简洁：删掉重复和空话，保留全部信息，只输出改写后的正文。"},
+	}
+}
+
+// aiChatQuickRow is one quick action: icon, label and a chevron, with a hover
+// plate, 34pt tall.
+func (a *notebookApp) aiChatQuickRow(icon, title string, fn func()) {
+	ui.ButtonBase().Label(title).OnClick(fn).Style(
+		s.Width(s.Fill), s.Height(34), s.NoShrink(true), s.Padding(0, 11), s.Radius(8),
+		s.Background(s.Transparent), s.BorderWidth(0), s.Hover(s.Background(hoverFill)),
+	).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
+			ui.Icon(icons[icon]).Style(s.Width(14), s.Height(14), s.TextColor(inkSoft))
+			ui.Text(title).Style(s.FontSize(12.5), s.TextColor(ink), s.Grow(1), s.MaxLines(1))
+			ui.Icon(icons["disclosure-right"]).Style(s.Width(9), s.Height(9), s.TextColor(settingsNoteColor))
 		})
 	})
 }
 
-// aiChatBubble draws one line of the conversation.
+// aiChatBubble draws one line of the conversation: the user's is a sand
+// bubble on the right with its bottom-right corner squared; the assistant's
+// is plain full-width text.
 func (a *notebookApp) aiChatBubble(turn aiChatTurn) {
-	align := s.Align(s.Start)
-	background := chatFill
-	if turn.IsUser {
-		align = s.Align(s.End)
-		background = chatUser
-	}
 	text := turn.Text
 	if strings.TrimSpace(text) == "" {
 		text = "…"
 	}
-	ui.Row().Style(s.Width(s.Fill), s.Justify(func() s.Alignment {
-		if turn.IsUser {
-			return s.End
-		}
-		return s.Start
-	}())).Children(func() {
+	if !turn.IsUser {
+		ui.Text(text).Style(s.Width(s.Fill), s.FontSize(13), s.LineHeight(1.55), s.TextColor(ink))
+		return
+	}
+	ui.Row().Style(s.Width(s.Fill), s.Justify(s.End)).Children(func() {
 		ui.Text(text).Style(
-			s.MaxWidth(aiChatWidth-44), s.Padding(8, 10), s.Radius(9), s.FontSize(12.5),
-			s.TextColor(bodyInk), s.Background(background), align,
+			s.MaxWidth(aiChatWidth-56), s.Padding(8, 12), s.Radius(12, 12, 0, 12), s.FontSize(12.5),
+			s.TextColor(ink), s.Background(aiUserBubble),
 		)
 	})
+}
+
+// aiChatModelChip is the input's model chip: it names the provider and model
+// this conversation uses and opens a menu to switch them.
+func (a *notebookApp) aiChatModelChip() {
+	ui.Dynamic(func() {
+		p := a.workspace.prefs.Get()
+		title := aiTitle(p.AIProviders, p.AICurrentProvider, p.AICurrentModel)
+		ui.Button(title).Tooltip(tr("模型")).PopoverMenuButton(func(m *ui.Menu) {
+			curProvider, curModel := p.AICurrentProvider, p.AICurrentModel
+			for _, provider := range p.AIProviders {
+				provider := provider
+				m.Submenu(provider.Name, func(sub *ui.Menu) {
+					if len(provider.Models) == 0 {
+						sub.Item(tr("还没有模型")).Disabled(true)
+					}
+					for _, model := range provider.Models {
+						model := model
+						sub.Item(model.display()).Checked(provider.ID == curProvider && model.ID == curModel).OnClick(func() {
+							a.updateAIPrefs(func(pp *preferences) {
+								pp.AICurrentProvider = provider.ID
+								pp.AICurrentModel = model.ID
+							})
+						})
+					}
+					sub.Separator()
+					sub.Item(tr("在设置里修改…")).OnClick(a.openAISettingsTab)
+				})
+			}
+			if len(p.AIProviders) == 0 {
+				m.Item(tr("先在设置里添加服务商")).Disabled(true)
+			}
+			m.Separator()
+			m.Item(tr("在设置里更换模型…")).OnClick(a.openAISettingsTab)
+		}).Style(
+			s.Height(22), s.NoShrink(true), s.Radius(11), s.Padding(0, 10), s.FontSize(11), s.FontWeight(s.Medium),
+			s.TextColor(inkSoft), s.Background(aiChipFill), s.Hover(s.Background(aiChipHover)), s.BorderWidth(0),
+		)
+	})
+}
+
+// aiChatSlashChip is the "/" chip: it lists the AI actions and runs one on
+// the selection (or the note's start) with the answer landing in the chat.
+func (a *notebookApp) aiChatSlashChip() {
+	ui.Button("/").Tooltip(tr("技能")).PopoverMenuButton(func(m *ui.Menu) {
+		for _, action := range aiActionTitles {
+			action := action
+			m.Item(tr(action.Title)).OnClick(func() { a.aiChatRunSkill(action.ID) })
+		}
+	}).Style(
+		s.Width(26), s.Height(22), s.NoShrink(true), s.Radius(11), s.Padding(0), s.FontSize(11), s.FontWeight(s.Medium),
+		s.TextColor(inkSoft), s.Background(aiChipFill), s.Hover(s.Background(aiChipHover)), s.BorderWidth(0),
+		s.Align(s.Center), s.Justify(s.Center),
+	)
+}
+
+// aiChatRunSkill runs an AI action with its answer in the conversation, as
+// the original's runChatSkill: the selection, else the note's first 2000
+// runes, goes with the action's instructions.
+func (a *notebookApp) aiChatRunSkill(action string) {
+	if a.aiChatBusy.Peek() {
+		return
+	}
+	instructions, ok := aiActionInstructions(action)
+	if !ok {
+		return
+	}
+	n := a.current.Peek()
+	if n == nil {
+		return
+	}
+	text := ""
+	if anchor, caret := n.doc.Selection(); anchor != caret {
+		if anchor > caret {
+			anchor, caret = caret, anchor
+		}
+		text = n.doc.Text().Slice(anchor, caret).String()
+	}
+	if strings.TrimSpace(text) == "" {
+		text = n.doc.Text().PlainText()
+	}
+	runes := []rune(text)
+	if len(runes) > 2000 {
+		text = string(runes[:2000])
+	}
+	trimmed := strings.TrimSpace(text)
+	if trimmed == "" {
+		a.aiChatNote.Set("先打开一篇笔记")
+		return
+	}
+	preview := []rune(trimmed)
+	shown := aiActionTitle(action) + "："
+	if len(preview) > 24 {
+		shown += string(preview[:24]) + "…"
+	} else {
+		shown += string(preview)
+	}
+	a.aiChatAsk(instructions+"\n\n【文字】\n"+trimmed, shown)
+}
+
+// aiChatSendButton is the round send button, or the stop button while a
+// request is in flight.
+func (a *notebookApp) aiChatSendButton() {
+	ui.Dynamic(func() {
+		if a.aiChatBusy.Get() {
+			ui.Button("■").Label(tr("停止")).Tooltip(tr("停止")).OnClick(a.stopAIChat).Style(
+				s.Width(26), s.Height(26), s.NoShrink(true), s.Radius(13), s.Padding(0), s.FontSize(9),
+				s.Background(settingsNoteColor), s.TextColor(white), s.BorderWidth(0),
+				s.Align(s.Center), s.Justify(s.Center),
+			)
+			return
+		}
+		ui.Button("↑").Label(tr("发送")).Tooltip(tr("发送")).OnClick(a.sendAIChat).Style(
+			s.Width(26), s.Height(26), s.NoShrink(true), s.Radius(13), s.Padding(0), s.FontSize(13), s.FontWeight(s.Semibold),
+			s.Background(green), s.TextColor(white), s.BorderWidth(0),
+			s.Align(s.Center), s.Justify(s.Center),
+		)
+	})
+}
+
+// aiChatHistoryButton is the header's clock button: it lists the saved
+// conversations for this note, and an item restores it into the pane.
+func (a *notebookApp) aiChatHistoryButton() {
+	n := a.current.Peek()
+	ui.ButtonBase().Label(tr("历史对话")).Tooltip(tr("历史对话")).PopoverMenuButton(func(m *ui.Menu) {
+		if n == nil {
+			m.Item(tr("先打开一篇笔记")).Disabled(true)
+			return
+		}
+		list := loadAIChatHistory(aiChatHistoryPath())
+		var mine []aiChatConversation
+		for _, c := range list {
+			if c.NotePath == n.path {
+				mine = append(mine, c)
+			}
+		}
+		if len(mine) == 0 {
+			m.Item(tr("这篇笔记还没有对话历史")).Disabled(true)
+		}
+		for _, c := range mine {
+			c := c
+			preview := ""
+			for _, turn := range c.Turns {
+				if turn.IsUser {
+					preview = turn.Text
+					break
+				}
+			}
+			runes := []rune(preview)
+			if len(runes) > 24 {
+				preview = string(runes[:24]) + "…"
+			}
+			if preview == "" {
+				preview = tr("未命名")
+			}
+			m.Item(preview).OnClick(func() { a.aiChatRestore(c) })
+		}
+		if len(mine) > 0 {
+			m.Separator()
+			m.Item(tr("清除这篇笔记的历史")).OnClick(func() {
+				path := aiChatHistoryPath()
+				kept := make([]aiChatConversation, 0, len(list))
+				for _, c := range list {
+					if c.NotePath != n.path {
+						kept = append(kept, c)
+					}
+				}
+				if err := saveAIChatHistory(path, kept); err != nil {
+					a.report(err)
+				}
+			})
+		}
+	}).Style(
+		s.Width(22), s.Height(22), s.NoShrink(true), s.Padding(0), s.Radius(6),
+		s.Background(s.Transparent), s.BorderWidth(0), s.Hover(s.Background(hoverFill)),
+		s.Align(s.Center), s.Justify(s.Center),
+	).Children(func() {
+		ui.Icon(icons["clock"]).Style(s.Width(13), s.Height(13), s.TextColor(settingsNoteColor))
+	})
+}
+
+// aiChatRestore puts a saved conversation back into the pane.
+func (a *notebookApp) aiChatRestore(c aiChatConversation) {
+	if a.aiChatBusy.Peek() {
+		return
+	}
+	a.aiChatTurns.Set(append([]aiChatTurn{}, c.Turns...))
+	a.aiChatNote.Set("")
+}
+
+// openAISettingsTab opens the settings window on its AI page.
+func (a *notebookApp) openAISettingsTab() {
+	a.syncSettingsDrafts(a.workspace.prefs.Peek())
+	a.refreshAIKeys()
+	a.workspace.settingsTab.Set(3)
+	if a.win != nil {
+		a.showSettingsWindow()
+		return
+	}
+	a.workspace.settings.Set(true)
 }

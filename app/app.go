@@ -888,6 +888,13 @@ func (a *notebookApp) view() {
 				a.columns()
 			})
 		})
+		// The AI chat pane is the window's right-hand column, full height: the
+		// original's AIChatPaneView, above the columns.
+		ui.Dynamic(func() {
+			if a.aiChatOpen.Get() {
+				a.aiChatPane()
+			}
+		})
 	})
 	// The original has no status bar; what the app has to say appears for a
 	// moment at the bottom of the window and goes.
@@ -1014,13 +1021,6 @@ func (a *notebookApp) editor(n *editorSession) {
 	ui.Dynamic(func() {
 		if a.tocOpen.Get() {
 			a.tocPanel(n)
-		}
-	})
-	// The chat pane covers the note's right edge without moving it. It comes
-	// last and above, or the note's white background would paint over it.
-	ui.Dynamic(func() {
-		if a.aiChatOpen.Get() {
-			a.aiChatPane()
 		}
 	})
 }

@@ -242,7 +242,7 @@ func TestAIChatDrawerFollowsTheLanguage(t *testing.T) {
 	t.Cleanup(func() { setLanguage("简体中文") })
 	a.aiChatOpen.Set(true)
 	tt.Frame()
-	for _, label := range []string{"AI chat panel", "AI conversation", "New chat", "Send", "AI input", "Ask something: summarise this note, explain a passage, keep writing…"} {
+	for _, label := range []string{"AI chat panel", "AI conversation", "New chat", "Send", "AI input", "What can I do for you", "Summarize this note", "Continue writing", "Make it tighter", "Only this note is sent to your model"} {
 		if _, ok := tt.Find(label); !ok {
 			t.Fatalf("the English drawer has no %q", label)
 		}
