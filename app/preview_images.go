@@ -322,7 +322,7 @@ func (a *notebookApp) previewTextWith(text, label, face string, size float32, p 
 		code = p.CodeFont
 	}
 	richtext.EditorBase(doc, richtext.EditorOptions{
-		Label: label, ReadOnly: true, Font: face, FontSize: size, LineHeight: float32(p.LineHeight),
+		Label: label, ReadOnly: true, NoScrollbar: true, Font: face, FontSize: size, LineHeight: float32(p.LineHeight),
 		Theme: textTheme(richtext.Theme{Text: bodyInk, Link: linkInk, Checkbox: green, Highlight: markFill, CodeFont: code, ParagraphSpacing: .65}),
 	}).Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Background(white), s.TextColor(bodyInk))
 }

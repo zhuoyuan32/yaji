@@ -989,7 +989,11 @@ func (a *notebookApp) editor(n *editorSession) {
 		OnScroll(func(ui.ScrollEvent) bool { a.wakeOverlay(); return false }).Children(func() {
 		ed := richtext.EditorBase(n.doc, richtext.EditorOptions{
 			Label: tr("笔记正文"), Placeholder: tr("开始写作…"), Font: p.Font, FontSize: float32(p.FontSize), LineHeight: float32(p.LineHeight), NoMarkdown: n.source,
-			OnChange: func() { a.closeFootnote(); a.edited(n) }, Theme: textTheme(richtext.Theme{Text: bodyInk, Link: linkInk, Checkbox: green, Highlight: markFill, ParagraphSpacing: 0.65}),
+			// No scroll bar stands beside the note, in 所见即所得 and 源码 alike:
+			// the wheel, the trackpad and the caret still scroll it, as the
+			// reading view does without its bar.
+			NoScrollbar: true,
+			OnChange:    func() { a.closeFootnote(); a.edited(n) }, Theme: textTheme(richtext.Theme{Text: bodyInk, Link: linkInk, Checkbox: green, Highlight: markFill, ParagraphSpacing: 0.65}),
 			// A footnote's mark pressed shows what it stands for, as the
 			// reading view's popover does.
 			OnAttachment: func(mark *richtext.Attachment, p ui.Point) bool {
