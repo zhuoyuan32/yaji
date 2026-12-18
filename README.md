@@ -76,9 +76,9 @@ go tool mygo build -platform darwin/universal,linux/amd64,windows/amd64
 ```
 
 构建产物：
-- macOS：`build/darwin-universal/雅记.app` 与 `yaji-native-0.1.0.dmg`（Apple Silicon 与 Intel 通用）。应用标识为 `com.zhuozhirong.yaji.native`，与正式版 `com.zhuozhirong.yaji` 数据独立。本地构建使用 ad hoc 签名，未做 Developer ID 签名与 Apple 公证。
-- Windows：`build/windows-amd64/雅记.exe` 以及 NSIS 安装程序 `yaji-native-setup-0.1.0-amd64.exe`。
-- Linux：`build/linux-amd64/` 下的 Debian 包、RPM 包、`yaji-native-0.1.0-linux-amd64.tar.gz`（含 `install.sh`）与 `PKGBUILD`。
+- macOS：`build/darwin-universal/雅记.app` 与 `yaji-native-0.2.0.dmg`（Apple Silicon 与 Intel 通用）。应用标识为 `com.zhuozhirong.yaji.native`，与正式版 `com.zhuozhirong.yaji` 数据独立。本地构建使用 ad hoc 签名，未做 Developer ID 签名与 Apple 公证。
+- Windows：`build/windows-amd64/雅记.exe` 以及 NSIS 安装程序 `yaji-native-setup-0.2.0-amd64.exe`。
+- Linux：`build/linux-amd64/` 下的 Debian 包、RPM 包、`yaji-native-0.2.0-linux-amd64.tar.gz`（含 `install.sh`）与 `PKGBUILD`。
 
 ### GitHub Actions
 
@@ -90,7 +90,7 @@ go tool mygo build -platform darwin/universal,linux/amd64,windows/amd64
 | Windows x64 | `windows-latest` | `yaji-windows-amd64`：便携 exe 与 NSIS 安装程序 |
 | Linux x64 | `ubuntu-24.04` | `yaji-linux-amd64`：tar.gz、deb、rpm |
 
-推送 `v*` 标签（例如 `git tag v0.1.0 && git push origin v0.1.0`）时，三个平台的产物会汇总到同一个 GitHub Release 中。
+推送 `v*` 标签（例如 `git tag v0.2.0 && git push origin v0.2.0`）时，三个平台的产物会汇总到同一个 GitHub Release 中。
 
 ## 项目结构
 
