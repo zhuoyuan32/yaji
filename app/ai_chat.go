@@ -33,12 +33,12 @@ const (
 	// aiPaneCorner is the radius of the pane's right corners: the note window's
 	// own corners, and the frosted skin's card radius inside them.
 	aiPaneCorner float32 = 16
-	// aiPaneFrame is how far the pane's window reaches above and below the
-	// note window. The window system rounds every window's corners at
-	// aiPaneCorner, so the window stands that far out for its own rounded
-	// corners to fall outside the note window, and draws its panel inside the
-	// inset: square on the left over the note window, rounded on the right.
-	aiPaneFrame = 16
+	// aiPaneFrame is the clear margin the pane's window keeps round its panel on
+	// the top, right and bottom. The window system rounds every window's
+	// corners at aiPaneCorner, so the window stands that far out for its own
+	// rounded corners to fall outside the note window, and the margin also
+	// holds the shadow the pane casts in place of the note window's.
+	aiPaneFrame = 32
 )
 
 // aiChatTurn is one line of the conversation.
@@ -265,14 +265,16 @@ func (a *notebookApp) destroyAIChatWindow() {
 }
 
 // aiChatWindowFrame is where the pane window goes: its left edge aiPaneOverlap
-// points inside the note window's right edge, its top aiPaneFrame points above
-// the note window's, and it is as tall as the note window plus that frame
-// above and below, so that the corners the system rounds on the window fall
-// outside the note window. When the note window stands at the display's edge
-// the pane is pulled back inside the work area, as the original's pane gives
-// up width when the window has not room for it.
+// points inside the note window's right edge, its panel stands aiPaneFrame
+// points inside the window's own top, right and bottom, and the window is as
+// tall as the note window plus that frame above and below, so that the corners
+// the system rounds on the window fall outside the note window and the margin
+// holds the shadow the pane casts. When the note window stands at the display's
+// edge the pane is pulled back inside the work area, as the original's pane
+// gives up width when the window has not room for it.
 func (a *notebookApp) aiChatWindowFrame() (x, y, width, height int) {
-	width, height = aiChatWidth+aiPaneOverlap, 800
+	panel := aiChatWidth + aiPaneOverlap
+	width, height = panel+aiPaneFrame, 800+2*aiPaneFrame
 	main := a.win
 	if main == nil || main.IsDestroyed() {
 		return 0, 0, width, height
@@ -284,8 +286,8 @@ func (a *notebookApp) aiChatWindowFrame() (x, y, width, height int) {
 		// The pane keeps its panel on the display, giving up its reach over
 		// the note window first, as the original's pane gives up width when
 		// the window has not room for it.
-		if x+width > wa.X+wa.Width {
-			x = wa.X + wa.Width - width
+		if x+panel > wa.X+wa.Width {
+			x = wa.X + wa.Width - panel
 		}
 		if x < wa.X {
 			x = wa.X
@@ -528,6 +530,26 @@ func (a *notebookApp) aiPaneBackdrop(p *ui.Painter, r ui.Rect) {
 	p.FillGradient(line, ui.LinearGradient{Angle: 180, Stops: stops}, 0)
 }
 
+// aiPaneShadow casts round the pane's outer edges the shadow the note window's
+// own window shadow would cast there, as the window server casts it only round
+// the note window's rectangle. Two shadows fitted to the alpha the note window
+// shows along its top, right and bottom: a soft one falling mostly below, and
+// the close dark edge along the border. It is clipped to the note window's
+// right edge, where the note window casts its own shadow already.
+func (a *notebookApp) aiPaneShadow(p *ui.Painter, r ui.Rect) {
+	cut := r.X + aiPaneOverlap
+	var side ui.Path
+	side.MoveTo(cut, r.Y-3*aiPaneFrame).
+		LineTo(r.X+r.W+3*aiPaneFrame, r.Y-3*aiPaneFrame).
+		LineTo(r.X+r.W+3*aiPaneFrame, r.Y+r.H+3*aiPaneFrame).
+		LineTo(cut, r.Y+r.H+3*aiPaneFrame).
+		Close()
+	p.ClipPath(&side, func() {
+		p.Shadow(r, aiPaneCorner, 0, 7.3, 5.8, 3.6, s.RGBA(0, 0, 0, 0.31))
+		p.Shadow(r, aiPaneCorner, 0, .3, 1.1, 0, s.RGBA(0, 0, 0, 0.79))
+	})
+}
+
 // aiPaneRim draws the one-point light rim the note window carries round its
 // edge, along the top, right and bottom the pane shows and round its right
 // corners. The left stands over the note window, where a rim would draw a
@@ -609,14 +631,15 @@ func (a *notebookApp) aiChatWindowView() {
 	ui.Shortcut(0, ui.KeyEscape, func() { a.closeAIChat() })
 	ui.Column().Style(
 		s.Width(s.Fill), s.Height(s.Fill), s.Background(s.Transparent),
-		s.Padding(aiPaneFrame, 0, aiPaneFrame, 0),
+		s.Padding(aiPaneFrame, aiPaneFrame, aiPaneFrame, 0),
 	).Children(func() {
 		// The panel's outline: square on the left, the note window's own
-		// corner radius on the right. Its children paint inside the outline,
-		// which is why the backdrop below is a child and not the outline's
-		// own drawing.
+		// corner radius on the right. It casts the note window's shadow round
+		// its outer edges, and its children paint inside the outline, which
+		// is why the backdrop below is a child and not the outline's own
+		// drawing.
 		panel := func(child func()) {
-			ui.Column().Style(
+			ui.Column().Draw(a.aiPaneShadow).Style(
 				s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0), s.Gap(0),
 				s.Radius(0, aiPaneCorner, aiPaneCorner, 0), s.Overflow(s.Clip),
 			).Children(child)
@@ -643,7 +666,7 @@ func (a *notebookApp) aiChatWindowView() {
 					s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0),
 					s.Padding(frostedCardInset, frostedCardInset, frostedCardInset, 0),
 				).Children(func() {
-					ui.Column().Label(tr("AI 问答面板")).Draw(a.aiPaneBackdrop).Style(
+					ui.Column().Label(tr("AI 问答面板")).Style(
 						s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0),
 						s.Background(func() s.Color { return a.pageFill() }),
 						s.Radius(0, frostedCardRadius, frostedCardRadius, 0), s.Overflow(s.Clip),

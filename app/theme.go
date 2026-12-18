@@ -138,15 +138,12 @@ var (
 // mid-grey selection.
 var (
 	frostedPage = s.LightDark(s.Hex("#FAFBFD"), s.Hex("#111113"))
-	// frostedNoteListPage is the separate note-list panel in the frosted skin:
-	// slightly lighter than the content page in dark, slightly cooler in light.
-	frostedNoteListPage = s.LightDark(s.Hex("#F4F5F8"), s.Hex("#18181A"))
 	// frostedSand is the frosted skin's selection plate: light is
 	// sidebarSelectionBackgroundColor, dark a neutral translucent grey.
 	frostedSand = s.LightDark(s.Hex("#8993A4").Alpha(.20), s.Hex("#FFFFFF").Alpha(.07))
 	// The AI chat pane is a panel of the same frosted skin, so it takes the
-	// skin's page fill (called on its own window) and a hairline on its left
-	// edge; its input box is the raised surface the further fields use.
+	// skin's page fill (called on its own window); its input box is the raised
+	// surface the further fields use.
 	aiPaneCardFill  = s.LightDark(s.Hex("#FFFFFF"), s.Hex("#FFFFFF").Alpha(.07))
 	aiPaneCardPaper = s.LightDark(s.Hex("#FFFFFF"), s.Hex("#2B2A26"))
 	aiPaneHairline  = s.LightDark(s.Hex("#26303F").Alpha(.08), s.Hex("#E4E8F0").Alpha(.08))
@@ -162,32 +159,32 @@ var (
 // grey-blue at the top, a soft ink-green glow around three quarters down, then
 // cooling toward the bottom.
 var frostedLightStops = []ui.GradientStop{
-	{Color: s.Hex("#E7EAEF"), At: 0},
-	{Color: s.Hex("#EAECF0"), At: .11},
-	{Color: s.Hex("#ECEDF0"), At: .25},
-	{Color: s.Hex("#EDEEEF"), At: .38},
-	{Color: s.Hex("#EDF0EE"), At: .55},
-	{Color: s.Hex("#E8F0EB"), At: .66},
-	{Color: s.Hex("#E1EFE8"), At: .74},
-	{Color: s.Hex("#E7F0EB"), At: .82},
-	{Color: s.Hex("#EAEDEC"), At: .90},
-	{Color: s.Hex("#E4E6EC"), At: 1},
+	{Color: s.Hex("#D7DADE"), At: 0},
+	{Color: s.Hex("#DADBDF"), At: .11},
+	{Color: s.Hex("#DBDCDF"), At: .25},
+	{Color: s.Hex("#DCDDDE"), At: .38},
+	{Color: s.Hex("#DCDFDD"), At: .55},
+	{Color: s.Hex("#CED6D1"), At: .66},
+	{Color: s.Hex("#C8D5CE"), At: .74},
+	{Color: s.Hex("#CED6D1"), At: .82},
+	{Color: s.Hex("#DADCDB"), At: .90},
+	{Color: s.Hex("#D4D6DB"), At: 1},
 }
 
 // frostedDarkStops is the dark frosted sidebar's vertical gradient: cool grey
 // at the top, blending into the brand ink-green (#28785A) around three quarters
 // down, then darkening toward the bottom.
 var frostedDarkStops = []ui.GradientStop{
-	{Color: s.Hex("#1F2229"), At: 0},
-	{Color: s.Hex("#22242A"), At: .11},
-	{Color: s.Hex("#24262A"), At: .25},
-	{Color: s.Hex("#26282B"), At: .38},
-	{Color: s.Hex("#272A2C"), At: .55},
-	{Color: s.Hex("#27332F"), At: .66},
-	{Color: s.Hex("#273A33"), At: .74},
-	{Color: s.Hex("#26332F"), At: .82},
-	{Color: s.Hex("#232A2B"), At: .90},
-	{Color: s.Hex("#1D2026"), At: 1},
+	{Color: s.Hex("#1B1D23"), At: 0},
+	{Color: s.Hex("#1D1F24"), At: .11},
+	{Color: s.Hex("#1F2124"), At: .25},
+	{Color: s.Hex("#212225"), At: .38},
+	{Color: s.Hex("#222426"), At: .55},
+	{Color: s.Hex("#1F2926"), At: .66},
+	{Color: s.Hex("#1F2E29"), At: .74},
+	{Color: s.Hex("#1E2926"), At: .82},
+	{Color: s.Hex("#1E2425"), At: .90},
+	{Color: s.Hex("#191C21"), At: 1},
 }
 
 // frostedCard* describe the frosted content pane: the rounded panel to the
@@ -243,13 +240,10 @@ func (a *notebookApp) sidebarFill() s.Color {
 	return paper
 }
 
-// noteListFill is the note-list column's background: the frosted skin's own
-// raised tint when it stands as its own panel, paper otherwise.
+// noteListFill is the note-list column's background: the frosted skin's page,
+// the same one the note itself is written on, or paper.
 func (a *notebookApp) noteListFill() s.Color {
-	if a.frosted() {
-		return frostedNoteListPage
-	}
-	return paper
+	return a.pageFill()
 }
 
 // selectionFill is a row's selection plate: the paper skin's sand, or the
