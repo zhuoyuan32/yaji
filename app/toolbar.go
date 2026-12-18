@@ -385,6 +385,10 @@ func (a *notebookApp) formatMenu(m *ui.Menu, n *editorSession) {
 	tool("引用", n.doc.ToggleQuote)
 }
 
+// previewPadV is the room the reading pane keeps above and below the note:
+// the page leaves its own top margin to the pane, as the original's page does.
+const previewPadV float32 = 12
+
 func (a *notebookApp) preview(n *editorSession, presentation bool) {
 	ui.Dynamic(func() {
 		a.previewEpoch.Get()
@@ -404,17 +408,25 @@ func (a *notebookApp) preview(n *editorSession, presentation bool) {
 		// tables, task lists, alerts, footnotes, math and inline images. The
 		// presentation keeps the slide renderer, which pages pictures of its own.
 		if !presentation {
+			// The reading pane keeps its margin inside the page, as the
+			// original's does: the view fills the pane to its edges, so its
+			// scroll bar stands against the pane's edge, and the page pads its
+			// text by the margin the pane gives it.
+			padH, capW := float32(32), previewWidthOf(p)
+			if a.splitMode.Peek() {
+				padH, capW = 24, 0
+			}
 			// The original reads notes in a web view, where KaTeX and Mermaid
 			// draw the formulas and diagrams; this version feeds it the page in
 			// web/render (see render_mount.go and markdown_page.go), and draws
 			// the note here where that page cannot be made.
-			if a.webPreview(n, body, false) {
+			if a.webPreview(n, body, false, previewPadV, padH, capW) {
 				return
 			}
-			a.markdownPreview(n, body, label, face, size, p)
+			a.markdownPreview(n, body, label, face, size, p, previewPadV, padH, capW)
 			return
 		}
-		if a.webPreview(n, body, true) {
+		if a.webPreview(n, body, true, 0, 0, 0) {
 			return
 		}
 		a.previewTextWith(body, label, face, size, p)

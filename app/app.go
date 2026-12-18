@@ -1127,16 +1127,16 @@ func (a *notebookApp) columns() {
 						} else if presentation {
 							a.slideDeck(n)
 						} else if previewOnly {
-							// The original caps the reading column at the width the
-							// settings choose, centred in the pane.
-							ui.Row().Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Justify(s.Center)).Children(func() {
-								ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Height(s.Fill), s.MaxWidth(previewWidthOf(a.workspace.prefs.Get())), s.Width(s.Fill), s.Padding(12, 32)).Children(func() { a.preview(n, false) })
-							})
+							// The reading view fills the pane to its edges, so no
+							// scroll bar stands inside the margin; the page caps
+							// and centres the reading column at the width the
+							// settings choose.
+							ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Height(s.Fill), s.Width(s.Fill)).Children(func() { a.preview(n, false) })
 						} else if split {
 							ui.SplitPercent(a.splitPosition, func() {
 								ui.Column().Style(s.Grow(1), s.Width(s.Fill), s.Height(s.Fill), s.Padding(12, 24), s.Gap(8)).Children(func() { a.editor(n) })
 							}, func() {
-								ui.Column().Style(s.Grow(1), s.Width(s.Fill), s.Height(s.Fill), s.Padding(12, 24)).Children(func() { a.preview(n, false) })
+								ui.Column().Style(s.Grow(1), s.Width(s.Fill), s.Height(s.Fill)).Children(func() { a.preview(n, false) })
 							}).Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill))
 						} else {
 							ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Padding(12, 32), s.Gap(10)).Children(func() { a.editor(n) })

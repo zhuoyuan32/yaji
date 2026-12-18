@@ -96,7 +96,7 @@ func (a *notebookApp) markdownOptions(notePath, face string, size float32, p pre
 func (a *notebookApp) previewNative(n *editorSession) {
 	_, body := splitFrontmatter(n.body())
 	p := a.workspace.prefs.Peek()
-	a.markdownPreview(n, body, "笔记预览", previewFontOf(p), previewSizeOf(p), p)
+	a.markdownPreview(n, body, "笔记预览", previewFontOf(p), previewSizeOf(p), p, 0, 0, 0)
 }
 
 // markdownPreview draws one note's Markdown as the reading view. A line that is
@@ -106,11 +106,11 @@ func (a *notebookApp) previewNative(n *editorSession) {
 //
 // A task ticked here is written into the note: the view reports the block's own
 // line, and the block says where it starts, so the note's line follows.
-func (a *notebookApp) markdownPreview(n *editorSession, body, label, face string, size float32, p preferences) {
+func (a *notebookApp) markdownPreview(n *editorSession, body, label, face string, size float32, p preferences, padV, padH, capW float32) {
 	maxWidth := previewWidthOf(p)
 	blocks := splitPreviewBlocks(body)
-	ui.ScrollView().Label(label).Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Padding(12, 32)).Children(func() {
-		ui.Column().Style(s.Width(s.Fill), s.Gap(12)).Children(func() {
+	column := func(style ...s.Attr) {
+		ui.Column().Style(style...).Children(func() {
 			for _, block := range blocks {
 				if block.ref != "" {
 					a.previewImageBlock(n.path, block, maxWidth)
@@ -124,6 +124,21 @@ func (a *notebookApp) markdownPreview(n *editorSession, body, label, face string
 				markdown.View(displayFenceSpec(block.text), opts)
 			}
 		})
+	}
+	// No scroll bar stands in the reading view: it scrolls as it always does,
+	// by wheel or trackpad, only the bar stays out of the margin.
+	ui.ScrollView().Label(label).Scrollbars(false).Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Padding(12+padV, 32+padH)).Children(func() {
+		if capW > 0 {
+			// The reading column keeps the width the settings choose, centred
+			// in the pane, as the web page does (render_mount.go): the scroll
+			// container itself runs to the pane's edges, so its bar stands at
+			// the pane's edge.
+			ui.Row().Style(s.Width(s.Fill), s.Justify(s.Center)).Children(func() {
+				column(s.Width(s.Fill), s.MaxWidth(capW), s.Gap(12))
+			})
+			return
+		}
+		column(s.Width(s.Fill), s.Gap(12))
 	})
 }
 

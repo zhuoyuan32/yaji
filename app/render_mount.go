@@ -26,7 +26,7 @@ func (a *notebookApp) renderReady() bool {
 // webPreview shows the note in the reading web view, and reports whether it
 // did. It is false when the page could not be made, and the caller then draws
 // the note itself.
-func (a *notebookApp) webPreview(n *editorSession, body string, presentation bool) bool {
+func (a *notebookApp) webPreview(n *editorSession, body string, presentation bool, padV, padH, capW float32) bool {
 	if !a.renderReady() {
 		return false
 	}
@@ -85,6 +85,23 @@ func (a *notebookApp) webPreview(n *editorSession, body string, presentation boo
 			".mermaid svg{background:transparent!important}"
 	}
 	css += pageFontCSS(a.workspace.prefs.Get())
+	if !presentation {
+		// The view fills the pane to its edges; the margin the pane used to
+		// give the view is given to the page instead, where the page's own
+		// padding already lies (#write: 0 28px 80px, typography.css). A reading
+		// column the settings cap is capped on the page too, centred, as the
+		// original caps it with #write's max-width.
+		rule := fmt.Sprintf("padding:%.0fpx %.0fpx %.0fpx", padV, 28+padH, 80+padV)
+		if capW > 0 {
+			css += fmt.Sprintf("#write{max-width:%.0fpx;margin:0 auto;%s}", capW, rule)
+		} else {
+			css += "#write{" + rule + "}"
+		}
+		// The reading view shows no scroll bar: the wheel and the trackpad
+		// still scroll the note, as the original's web view does with the
+		// system's bars hidden, but no bar stands in the margin while reading.
+		css += readingNoScrollbar
+	}
 	if presentation {
 		size := a.workspace.prefs.Get().SlideSize
 		if size <= 0 {
@@ -112,6 +129,10 @@ func paperCSS(c s.Color, dark bool) string {
 	c = t.Resolve(c).SRGB()
 	return fmt.Sprintf("#%02X%02X%02X", c.R, c.G, c.B)
 }
+
+// readingNoScrollbar hides the reading page's scroll bars, in WebKit's own way
+// and in the standard one: scrolling is unaffected, only the bar goes.
+const readingNoScrollbar = "::-webkit-scrollbar{width:0;height:0;display:none}html,body{scrollbar-width:none}"
 
 // renderPayload is the last note given to the page, kept so the poll can hand it
 // over again when the page had not finished loading the first time.

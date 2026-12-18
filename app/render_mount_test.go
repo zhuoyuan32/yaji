@@ -9,7 +9,7 @@ import (
 // app's own drawing rather than showing nothing.
 func TestWithoutAWindowTheNoteIsDrawnHere(t *testing.T) {
 	a := &notebookApp{}
-	if a.webPreview(nil, "# 正文\n", false) {
+	if a.webPreview(nil, "# 正文\n", false, 0, 0, 0) {
 		t.Fatal("webPreview claimed to show a note without a window")
 	}
 }
