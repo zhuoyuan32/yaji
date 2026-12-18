@@ -160,14 +160,17 @@ func (a *notebookApp) sidebarTree() {
 }
 
 func (a *notebookApp) sidebar() {
-	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(14, 10), s.Gap(5), s.Background(func() s.Color { return a.sidebarFill() })).Children(func() {
+	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(0, 10), s.Gap(5), s.Background(func() s.Color { return a.sidebarFill() })).Children(func() {
 		// The traffic lights sit at the window's top left, over this column, so
 		// the first row reserves room for them and stays draggable; the two
 		// create buttons ride to their right (the user's call, 2026-12-08) and
 		// step aside when the sidebar is too narrow to hold them clear of the
 		// lights — the menu's ⇧⌘N / ⌘N stay reachable either way.
 		ui.Dynamic(func() {
-			ui.Row().Style(s.Height(28), s.Width(s.Fill), s.NoShrink(true), s.Gap(4), s.Align(s.Center)).Children(func() {
+			// The whole top band drags the window: the column's top padding
+			// is folded into this row so the drag reaches the window's edge,
+			// and the buttons inside still take their own presses.
+			ui.Row().Label("侧栏顶部拖动区").DragWindow().Style(s.Height(42), s.Width(s.Fill), s.NoShrink(true), s.Gap(4), s.Align(s.Center), s.Padding(14, 0, 0, 0)).Children(func() {
 				ui.Box().Label("窗口按钮预留区").DragWindow().Style(s.Grow(1), s.MinWidth(trafficLightsRoom), s.Height(28), s.NoShrink(true))
 				if a.sidebarCreateButtons() {
 					iconButton("new-folder", tr("新建文件夹"), func() { a.showFolderDialog("create") }).Disabled(a.busy)
@@ -178,7 +181,7 @@ func (a *notebookApp) sidebar() {
 		// The original's brand lockup: a 22pt bird, 3pt from a wordmark two
 		// points above the folder labels, in a 52pt row, both starting on the
 		// folder icons' leading edge.
-		ui.Row().Style(s.Height(brandRowHeight), s.Gap(3), s.Padding(2, 10)).Children(func() {
+		ui.Row().Label("侧栏品牌拖动区").DragWindow().Style(s.Height(brandRowHeight), s.Gap(3), s.Padding(2, 10)).Children(func() {
 			// The bird is the same white silhouette, tinted with the same token
 			// as the wordmark so the lockup keeps one colour in both appearances.
 			ui.Box().Style(s.Width(22), s.Height(22)).Draw(func(p *ui.Painter, r ui.Rect) {
