@@ -6,6 +6,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"time"
 
@@ -209,6 +210,11 @@ func (a *notebookApp) showAIChatWindow() {
 	if a.win == nil || a.win.IsDestroyed() || a.presenting.Peek() {
 		return
 	}
+	if aiPaneDocked {
+		// The pane is a column of the note window (aiChatPaneColumn): the
+		// layout draws it as aiChatOpen says, and there is no window to place.
+		return
+	}
 	if w := a.aiWin; w != nil && !w.IsDestroyed() {
 		// The window outlives a language switch, so its title follows here.
 		if want := tr(aiChatPaneTitle); w.Title() != want {
@@ -259,6 +265,9 @@ func (a *notebookApp) showAIChatWindow() {
 
 // hideAIChatWindow puts the pane window out of sight without throwing it away.
 func (a *notebookApp) hideAIChatWindow() {
+	if aiPaneDocked {
+		return
+	}
 	a.detachAIPane()
 	if w := a.aiWin; w != nil && !w.IsDestroyed() && w.IsVisible() {
 		w.Hide()
@@ -275,11 +284,28 @@ func (a *notebookApp) destroyAIChatWindow() {
 	}
 	a.aiChatOpen.Set(false)
 	a.aiChatBusy.Set(false)
+	if aiPaneDocked {
+		return
+	}
 	w := a.aiWin
 	a.aiWin = nil
 	if w != nil && !w.IsDestroyed() {
 		w.Close()
 	}
+}
+
+// aiPaneDocked says the pane is a column of the note window rather than a window
+// of its own. On macOS the pane is the note window's child window, so the window
+// server moves the two as one and they read as a single panel. Windows and Linux
+// keep no child windows: a window of its own there stands beside the note as a
+// second window, with a frame of its own, a shadow of its own and a place of its
+// own in the task switcher. There the pane is drawn inside the note window
+// instead, as its rightmost column (aiChatPaneColumn).
+var aiPaneDocked = runtime.GOOS != "darwin"
+
+// aiPaneDockedOpen says the pane shows as the note window's rightmost column.
+func (a *notebookApp) aiPaneDockedOpen() bool {
+	return aiPaneDocked && a.aiChatOpen.Get() && !a.presenting.Get()
 }
 
 // aiChatWindowFrame is where the pane window goes: its left edge aiPaneOverlap
@@ -1108,6 +1134,94 @@ func (a *notebookApp) aiChatWindowView() {
 			})
 		})
 	})
+}
+
+// aiChatPaneColumn draws the pane where it is a column of the note window
+// (aiPaneDocked): the note list's and the note's own card, five points inside
+// the window on every side, standing against the note's right edge with the same
+// gradient gap between the two cards, and a divider on its left to give it
+// width.
+func (a *notebookApp) aiChatPaneColumn() {
+	// Read so that a divider drag lays the column out again.
+	a.aiPaneWidthTick.Get()
+	panel := float32(a.aiPanePanelWidth())
+	font := s.Font(windowFontOf(a.workspace.prefs.Peek()))
+	divider := func() {
+		ui.Box().Label(tr("调整 AI 面板宽度")).Style(
+			s.Position(s.Absolute), s.Left(0), s.Top(0), s.Bottom(0), s.Width(aiDividerGrab),
+			s.Cursor(s.CursorResizeColumn),
+		).OnPointer(a.aiPaneColumnPointer)
+	}
+	if !a.frosted() {
+		ui.Column().Label(tr("AI 问答面板")).Style(
+			s.Width(panel), s.Height(s.Fill), s.MinWidth(0), s.MinHeight(0), s.NoShrink(true),
+			s.Background(func() s.Color { return a.pageFill() }),
+			s.BorderWidth(0, 0, 0, 1), s.BorderColor(lineColor),
+			s.TextColor(ink), font,
+		).Children(func() {
+			divider()
+			a.aiChatPane()
+		})
+		return
+	}
+	ui.Column().Label(tr("AI 问答面板")).Style(
+		s.Width(panel+2*frostedCardInset), s.Height(s.Fill), s.MinWidth(0), s.MinHeight(0), s.NoShrink(true),
+		s.Padding(frostedCardInset, frostedCardInset, frostedCardInset, frostedCardInset),
+	).Children(func() {
+		divider()
+		ui.Column().Style(
+			s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0), s.Gap(0),
+			s.Background(func() s.Color { return a.pageFill() }),
+			s.Radius(frostedCardRadius), s.Overflow(s.Clip),
+			s.BorderWidth(.5), s.BorderColor(frostedCardEdge),
+			s.TextColor(ink), font,
+		).Children(func() { a.aiChatPane() })
+	})
+}
+
+// aiPaneColumnDrag is the press dragging the divider between the note and the
+// pane where the pane is a column of the note window.
+type aiPaneColumnDrag struct {
+	active     bool
+	atX        float32
+	panelWidth int
+}
+
+// aiPaneColumnPointer drags the divider between the note and the pane: the pane
+// takes or gives width there, and the note keeps what is left of the window,
+// down to its own minimum.
+func (a *notebookApp) aiPaneColumnPointer(ev ui.PointerEvent) {
+	switch ev.Kind {
+	case ui.PointerPress:
+		if ev.Button != 0 {
+			return
+		}
+		a.aiPaneColumnPress = aiPaneColumnDrag{active: true, atX: ev.Window.X, panelWidth: a.aiPanePanelWidth()}
+	case ui.PointerMove:
+		d := a.aiPaneColumnPress
+		if !d.active {
+			return
+		}
+		dx := int(math.Round(float64(ev.Window.X - d.atX)))
+		panel := min(max(d.panelWidth-dx, aiChatMinWidth), aiChatMaxWidth)
+		// The note keeps aiNoteMinWidth: the pane takes no more than the
+		// window has left to give it.
+		if w := a.win; w != nil && !w.IsDestroyed() {
+			if room := w.Bounds().Width - aiNoteMinWidth; panel > room {
+				panel = max(room, aiChatMinWidth)
+			}
+		}
+		if panel == a.aiPanePanelWidth() {
+			return
+		}
+		a.aiPaneWidth = panel
+		a.aiPaneWidthTick.Set(panel)
+	case ui.PointerRelease, ui.PointerCancel:
+		if a.aiPaneColumnPress.active {
+			a.aiPaneColumnPress.active = false
+			a.saveAIPaneWidth()
+		}
+	}
 }
 
 // aiChatPane is the pane's column: the header, the conversation or the quick

@@ -1,7 +1,6 @@
 package main
 
 import (
-	"runtime"
 	"time"
 
 	s "github.com/egoist/mygo/style"
@@ -194,10 +193,6 @@ func (a *notebookApp) leadingOf(normal float32) float32 {
 		return normal
 	}
 	if a.workspace.prefs.Peek().NoteList {
-		return normal
-	}
-	// The traffic lights stand at the window's top left on macOS only.
-	if runtime.GOOS != "darwin" {
 		return normal
 	}
 	return 92

@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"time"
@@ -12,6 +13,12 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/richtext"
 )
+
+// appDrawsWindowButtons says the app draws the window's three buttons itself, at
+// the window's top left where macOS keeps its traffic lights: Windows and Linux
+// would draw theirs at the window's top right, over the editor's own header
+// buttons. The window system's are hidden there (see main.go).
+var appDrawsWindowButtons = runtime.GOOS != "darwin"
 
 var (
 	// white is the page surface and green the brand ink; both follow the
@@ -146,6 +153,12 @@ type notebookApp struct {
 	// aiPaneWidth is the pane's panel width when its divider was dragged; 0 is
 	// the default of aiChatWidth.
 	aiPaneWidth int
+	// aiPaneWidthTick carries the width a divider drag gave the pane, so that
+	// the window lays its columns out again (aiChatPaneColumn).
+	aiPaneWidthTick *ui.Signal[int]
+	// aiPaneColumnPress is the press dragging the pane's divider where the pane
+	// is a column of the note window rather than a window of its own.
+	aiPaneColumnPress aiPaneColumnDrag
 	// The presses dragging the pane by its header, its divider or its edge.
 	aiHeaderDrag  aiPaneHeaderPress
 	aiDividerDrag aiDividerDrag
@@ -290,7 +303,7 @@ func newNotebook(l *library, notes []entry, folders []string) *notebookApp {
 		toast: ui.NewSignal(""),
 		// The overlay's page wakes the frame that places it through this.
 		overlay:    overlayState{epoch: ui.NewSignal(0)},
-		aiChatOpen: ui.NewSignal(false), aiChatBusy: ui.NewSignal(false),
+		aiChatOpen: ui.NewSignal(false), aiChatBusy: ui.NewSignal(false), aiPaneWidthTick: ui.NewSignal(0),
 		aiChatTurns: ui.NewSignalFunc[[]aiChatTurn](nil, nil),
 		aiChatDraft: ui.NewSignal(""), aiChatNote: ui.NewSignal(""),
 		tocOpen:       ui.NewSignal(false),
@@ -907,6 +920,19 @@ func (a *notebookApp) view() {
 			})
 		})
 	})
+	// The window's own three buttons, at its top left where macOS keeps its
+	// traffic lights (appDrawsWindowButtons).
+	if appDrawsWindowButtons {
+		ui.Dynamic(func() {
+			if a.presenting.Get() {
+				return
+			}
+			if w := a.win; w != nil && !w.IsDestroyed() && w.IsFullScreen() {
+				return
+			}
+			a.windowButtons()
+		})
+	}
 	// The original has no status bar; what the app has to say appears for a
 	// moment at the bottom of the window and goes.
 	ui.Dynamic(func() {
@@ -1083,7 +1109,74 @@ func (a *notebookApp) showToast(text string) {
 
 // columns lays the original's three panes out: the sidebar, the note list and
 // the editor, with a divider between them that the user drags to resize.
+// windowButtons draws the window's close, minimize and zoom buttons at its top
+// left, in the place and the order macOS puts its traffic lights, for the
+// platforms whose window system would draw them at the top right
+// (appDrawsWindowButtons). They ride the band the sidebar keeps clear of them at
+// its top, so a press there is theirs and the band around them still drags the
+// window.
+func (a *notebookApp) windowButtons() {
+	buttons := []struct {
+		label, tip string
+		fill       s.Color
+		act        func()
+		// max marks the zoom button as the window's maximize button, for the
+		// snap layouts Windows 11 lays out over it.
+		max bool
+	}{
+		{label: tr("关闭窗口"), tip: tr("关闭窗口"), fill: s.Hex("#FF5F57"), act: func() { a.closeNoteWindow() }},
+		{label: tr("最小化窗口"), tip: tr("最小化窗口"), fill: s.Hex("#FEBC2E"), act: func() { a.minimizeNoteWindow() }},
+		{label: tr("最大化窗口"), tip: tr("最大化窗口"), fill: s.Hex("#28C840"), act: func() { a.zoomNoteWindow() }, max: true},
+	}
+	ui.Row().Label(tr("窗口按钮")).Style(s.Position(s.Absolute), s.Top(15), s.Left(12), s.Height(12), s.Gap(8)).Children(func() {
+		for _, b := range buttons {
+			el := ui.ButtonBase().Label(b.label).Tooltip(b.tip).OnClick(b.act).Style(
+				s.Width(12), s.Height(12), s.NoShrink(true), s.Radius(6), s.Padding(0),
+				s.Background(b.fill), s.BorderWidth(.5), s.BorderColor(s.RGBA(0, 0, 0, .14)),
+				s.Pressed(s.Scale(.9)),
+			)
+			if b.max {
+				el.MaximizeButton()
+			}
+		}
+	})
+}
+
+func (a *notebookApp) closeNoteWindow() {
+	if w := a.win; w != nil && !w.IsDestroyed() {
+		w.Close()
+	}
+}
+
+func (a *notebookApp) minimizeNoteWindow() {
+	if w := a.win; w != nil && !w.IsDestroyed() {
+		w.Minimize()
+	}
+}
+
+func (a *notebookApp) zoomNoteWindow() {
+	if w := a.win; w != nil && !w.IsDestroyed() {
+		w.ToggleMaximize()
+	}
+}
+
+// columns is the note window's columns: the sidebar, the note list and the
+// editor, and where the pane is a column of the window (aiPaneDocked) the pane
+// after them, at the window's right edge.
 func (a *notebookApp) columns() {
+	if !a.aiPaneDockedOpen() {
+		a.columnsBody()
+		return
+	}
+	ui.Row().Style(s.Width(s.Fill), s.Height(s.Fill), s.Gap(0)).Children(func() {
+		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Height(s.Fill)).Children(a.columnsBody)
+		a.aiChatPaneColumn()
+	})
+}
+
+// columnsBody is the three columns the note window always has, in the skin's
+// own treatment: plain columns in paper, a card each in the frosted skin.
+func (a *notebookApp) columnsBody() {
 	editor := func() {
 		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Height(s.Fill), s.Background(func() s.Color { return a.pageFill() })).Children(func() {
 			ui.Dynamic(func() {
