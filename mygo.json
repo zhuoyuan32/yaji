@@ -2,7 +2,7 @@
   "name": "雅记",
   "slug": "yaji",
   "identifier": "com.zhuozhirong.yaji.native",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "icon": "app/resources/icon.png",
   "main": "./app",
   "out": "build",
