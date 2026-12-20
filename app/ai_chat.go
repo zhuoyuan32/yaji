@@ -651,12 +651,23 @@ func (a *notebookApp) aiCardSurface() s.Color {
 	return aiPaneCardPaper
 }
 
+// aiPaneRule is the pane's quiet rule: the original's panelHairlineColor — the
+// frosted skin's cool hairline, or under paper the column hairline, which is
+// dark enough to outline the input box on the white page. The conversation's
+// top and bottom rules and the input box's border use it.
+func (a *notebookApp) aiPaneRule() s.Color {
+	if a.frosted() {
+		return aiPaneHairline
+	}
+	return lineColor
+}
+
 // aiPaneBackdrop draws the pane's left hairline: the original's vertical
 // gradient in the frosted skin, a quiet rule under paper.
 func (a *notebookApp) aiPaneBackdrop(p *ui.Painter, r ui.Rect) {
 	line := ui.Rect{X: r.X, Y: r.Y, W: 1, H: r.H}
 	if !a.frosted() {
-		p.Fill(line, aiPaneHairline, 0)
+		p.Fill(line, a.aiPaneRule(), 0)
 		return
 	}
 	stops := []ui.GradientStop{
@@ -1100,36 +1111,38 @@ func (a *notebookApp) aiChatWindowView() {
 				a.aiEdgeHandle()
 			})
 		}
-		if !a.frosted() {
-			panel(func() {
-				ui.Column().Label(tr("AI 问答面板")).Draw(a.aiPanePaper).Style(
-					s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0),
-					s.Background(func() s.Color { return a.pageFill() }),
-					s.TextColor(ink), s.Font(windowFontOf(a.workspace.prefs.Peek())),
-				).Children(func() { a.aiChatPane() })
-			})
-			return
-		}
-		panel(func() {
-			ui.Column().Draw(a.aiPaneShell).Style(
-				s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0), s.Gap(0),
-			).Children(func() {
-				// The card, five points inside the backdrop on every side, as
-				// the note list's card stands in the note window: the pane
-				// keeps its own card, with the same rounded corners and the
-				// same hairline, and the gradient shows in the gap between it
-				// and the note.
-				ui.Column().Style(
-					s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0),
-					s.Padding(frostedCardInset, frostedCardInset, frostedCardInset, frostedCardInset),
-				).Children(func() {
-					ui.Column().Label(tr("AI 问答面板")).Style(
+		ui.DynamicOn(func() bool { return a.frosted() }, func(frosted bool) {
+			if !frosted {
+				panel(func() {
+					ui.Column().Label(tr("AI 问答面板")).Draw(a.aiPanePaper).Style(
 						s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0),
 						s.Background(func() s.Color { return a.pageFill() }),
-						s.Radius(frostedCardRadius), s.Overflow(s.Clip),
-						s.BorderWidth(.5), s.BorderColor(frostedCardEdge),
 						s.TextColor(ink), s.Font(windowFontOf(a.workspace.prefs.Peek())),
 					).Children(func() { a.aiChatPane() })
+				})
+				return
+			}
+			panel(func() {
+				ui.Column().Draw(a.aiPaneShell).Style(
+					s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0), s.Gap(0),
+				).Children(func() {
+					// The card, five points inside the backdrop on every side, as
+					// the note list's card stands in the note window: the pane
+					// keeps its own card, with the same rounded corners and the
+					// same hairline, and the gradient shows in the gap between it
+					// and the note.
+					ui.Column().Style(
+						s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0),
+						s.Padding(frostedCardInset, frostedCardInset, frostedCardInset, frostedCardInset),
+					).Children(func() {
+						ui.Column().Label(tr("AI 问答面板")).Style(
+							s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0),
+							s.Background(func() s.Color { return a.pageFill() }),
+							s.Radius(frostedCardRadius), s.Overflow(s.Clip),
+							s.BorderWidth(.5), s.BorderColor(frostedCardEdge),
+							s.TextColor(ink), s.Font(windowFontOf(a.workspace.prefs.Peek())),
+						).Children(func() { a.aiChatPane() })
+					})
 				})
 			})
 		})
@@ -1234,7 +1247,8 @@ func (a *notebookApp) aiChatPane() {
 	).Children(func() {
 		a.aiChatHeader()
 		ui.Box().Style(s.Width(s.Fill), s.Height(11), s.NoShrink(true))
-		ui.Box().Style(s.Width(s.Fill), s.Height(1), s.NoShrink(true), s.Background(aiPaneHairline))
+		// The original draws the header's rule with rowHairline in both skins.
+		ui.Box().Style(s.Width(s.Fill), s.Height(1), s.NoShrink(true), s.Background(settingsRule))
 		ui.ScrollView().Label(tr("AI 对话")).Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Padding(10, 2)).Children(func() {
 			ui.Dynamic(func() {
 				turns := a.aiChatTurns.Get()
@@ -1247,10 +1261,10 @@ func (a *notebookApp) aiChatPane() {
 				}
 			})
 		})
-		ui.Box().Style(s.Width(s.Fill), s.Height(1), s.NoShrink(true), s.Background(aiPaneHairline))
+		ui.Box().Style(s.Width(s.Fill), s.Height(1), s.NoShrink(true), s.Background(func() s.Color { return a.aiPaneRule() }))
 		ui.Box().Style(s.Width(s.Fill), s.Height(10), s.NoShrink(true))
 		ui.Column().Style(s.Width(s.Fill), s.Height(78), s.NoShrink(true), s.Radius(11),
-			s.Background(func() s.Color { return a.aiCardSurface() }), s.BorderWidth(1), s.BorderColor(aiPaneHairline),
+			s.Background(func() s.Color { return a.aiCardSurface() }), s.BorderWidth(1), s.BorderColor(func() s.Color { return a.aiPaneRule() }),
 			s.Padding(10, 12, 8, 12), s.Gap(4)).Children(func() {
 			ui.TextInput(a.aiChatDraft).OnSubmit(a.sendAIChat).Placeholder(tr("问点什么，或输入 / 使用技能")).Label(tr("AI 输入")).Disabled(a.aiChatBusy).Style(
 				s.Width(s.Fill), s.Grow(1), s.MinHeight(0), s.FontSize(12.5),
